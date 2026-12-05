@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kill a node. Lose nothing. — Distributed KV Cache · Avishkar 2026</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+@page { size: 1123px 1587px; margin: 0; }
+html, body { margin: 0; background: #EFECE4; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.disp { font-family: 'Space Grotesk', sans-serif; }
+.big { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 76px; line-height: 0.95; letter-spacing: -0.04em; }
+.cap { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 6px; }
+.tag { border: 1.5px solid #141414; padding: 6px 9px; }
+h2 { margin: 0 0 12px; font-family: 'Space Grotesk', sans-serif; font-size: 26px; letter-spacing: -0.02em; }
+ol { margin: 0; padding: 0 0 0 22px; font-size: 14px; line-height: 1.42; display: flex; flex-direction: column; gap: 3px; }
+.tick { position: absolute; left: 379px; top: 380px; width: 2px; transform-origin: 50% 0; }
+.dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; box-shadow: 0 0 0 4px #EFECE4; }
+.klabel { position: absolute; transform: translate(-50%, -50%); font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.35; text-align: center; white-space: nowrap; }
+.sw { width: 12px; height: 12px; display: inline-block; }
+</style>
+</head>
+<body>
+<div style="width: 1123px; height: 1587px; position: relative; overflow: hidden; background: #EFECE4; color: #141414; font-family: Inter, sans-serif; box-sizing: border-box">
+
+<div class="mono" style="position: absolute; left: 64px; right: 64px; top: 56px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 2px solid #141414; padding-bottom: 14px">
+<span style="font-weight: 700">Avishkar 2026 · University of Mumbai</span>
+<span>Engineering &amp; Technology · [Poster No.]</span>
+</div>
+
+<div style="position: absolute; left: 60px; top: 108px; right: 64px">
+<h1 class="disp" style="margin: 0; font-weight: 700; font-size: 148px; line-height: 0.9; letter-spacing: -0.045em">Kill a node.<br><span style="color: #FF4A1C">Lose nothing.</span></h1>
+<p style="margin: 26px 0 0 4px; max-width: 660px; font-size: 21px; line-height: 1.4; text-wrap: pretty">A distributed in-memory key-value cache, built from scratch in Go. Keys find their home on a hash ring, copy themselves twice, and outlive crashes and dead machines.</p>
+</div>
+
+<div class="mono" style="position: absolute; right: 64px; top: 412px; text-align: right; font-size: 13px; line-height: 1.6; letter-spacing: 0.04em">
+<div style="font-weight: 700">FIG. 1 — THE RING, FOR REAL</div>
+<div>300 virtual nodes · FNV-1a · 2³²</div>
+<div>positions computed from cluster.json</div>
+</div>
+
+<!-- THE RING: tick and key positions are computed below with the same FNV-1a hash the cluster uses -->
+<div id="ring" style="position: absolute; left: 434px; top: 435px; width: 760px; height: 760px; transform: scale(0.9); transform-origin: 50% 50%" aria-hidden="true">
+<div style="position: absolute; left: 50px; top: 50px; width: 660px; height: 660px; border: 1.5px solid #141414; border-radius: 50%; box-sizing: border-box"></div>
+<div style="position: absolute; left: 80px; top: 80px; width: 600px; height: 600px; border: 1.5px dashed #8F8A7E; border-radius: 50%; box-sizing: border-box"></div>
+<div style="position: absolute; left: 230px; top: 280px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<div class="disp" style="font-weight: 700; font-size: 34px; letter-spacing: -0.02em; line-height: 1">hash(key) → home</div>
+<div style="font-size: 15px; line-height: 1.45; color: #3A3732; max-width: 280px">Each key lands on the first node clockwise, then copies to the next one.</div>
+<div class="mono" style="display: flex; gap: 12px; font-size: 14px; margin-top: 4px">
+<span style="display: flex; align-items: center; gap: 6px"><span class="sw" style="background: #141414"></span>n1 :5000</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="sw" style="background: #FF4A1C"></span>n2 :5001</span>
+<span style="display: flex; align-items: center; gap: 6px"><span class="sw" style="background: #8F8A7E"></span>n3 :5002</span>
+</div>
+<div class="mono" style="font-size: 14px; color: #5E5A52">key → primary · replica</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 64px; top: 536px; width: 340px; display: flex; flex-direction: column; gap: 26px">
+<div><div class="big">4,159</div><div class="cap">ops / second</div></div>
+<div><div class="big">120<span style="font-size: 40px; letter-spacing: 0">µs</span></div><div class="cap">average latency</div></div>
+<div><div class="big">99.9<span style="font-size: 40px; letter-spacing: 0">%</span></div><div class="cap">requests succeed</div></div>
+<div style="display: flex; gap: 28px">
+<div><div class="big" style="font-size: 56px; color: #FF4A1C">2×</div><div class="cap">replication</div></div>
+<div><div class="big" style="font-size: 56px">0</div><div class="cap">dependencies</div></div>
+</div>
+<div style="font-size: 13px; line-height: 1.5; color: #4A4740; border-top: 1px solid #141414; padding-top: 12px">Load test: 10 concurrent clients, 30 s, 80% reads / 15% writes / 5% deletes.</div>
+</div>
+
+<div class="mono" style="position: absolute; left: 64px; right: 64px; top: 1168px; display: flex; justify-content: space-between; gap: 6px; font-size: 12px">
+<span style="background: #141414; color: #EFECE4; padding: 7px 10px; font-weight: 700">7 PHASES</span>
+<span class="tag">01 Core store</span>
+<span class="tag">02 TTL + LRU</span>
+<span class="tag">03 WAL + snapshots</span>
+<span class="tag">04 Hash ring</span>
+<span class="tag">05 Forwarding</span>
+<span class="tag">06 Failover</span>
+<span class="tag">07 Metrics</span>
+</div>
+
+<div style="position: absolute; left: 64px; right: 64px; top: 1216px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px">
+<div>
+<h2>The life of one write</h2>
+<ol>
+<li>Client speaks plain TCP. No SDK needed.</li>
+<li>FNV-1a hashes the key onto the ring.</li>
+<li>Wrong node? It forwards over a pooled connection.</li>
+<li>Owner appends to the write-ahead log and fsyncs.</li>
+<li>Memory updates: LRU eviction, TTL expiry.</li>
+<li>A replica copy lands on the next node.</li>
+</ol>
+</div>
+<div>
+<h2 style="color: #FF4A1C">When a node dies</h2>
+<ol>
+<li>Heartbeats every 5 s notice the silence.</li>
+<li>Failover drops the node from the ring.</li>
+<li>Its keys are served by their replicas.</li>
+<li>Rebalancing migrates keys to their new homes.</li>
+<li>On restart, snapshot + WAL replay rebuild memory.</li>
+</ol>
+</div>
+<div>
+<h2>Talk to it</h2>
+<div class="mono" style="background: #141414; color: #EFECE4; font-size: 13px; line-height: 1.6; padding: 14px 16px; white-space: pre">$ nc localhost 5000
+SET mykey 5
+hello
+<span style="color: #FF4A1C">&gt; OK</span>
+GET mykey
+<span style="color: #FF4A1C">&gt; hello</span>
+STATUS
+<span style="color: #FF4A1C">&gt; NODES:3 ALIVE:3 FAILED:0</span></div>
+</div>
+</div>
+
+<div class="mono" style="position: absolute; left: 64px; right: 64px; bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid #141414; padding-top: 14px; font-size: 14px; line-height: 1.5">
+<div>
+<div style="font-weight: 700">[TEAM MEMBER 1] · [TEAM MEMBER 2] · [TEAM MEMBER 3]</div>
+<div>[COLLEGE NAME] · Guide: [GUIDE NAME]</div>
+</div>
+<div style="text-align: right">
+<div style="font-weight: 700">Go · TCP · 3,951 lines</div>
+<div>Like Redis, built from first principles</div>
+</div>
+</div>
+
+</div>
+<script>
+// Same FNV-1a 32-bit hash as cluster/hash.go, same vnode naming as cluster/ring.go ("<id>#<i>", 100 per node).
+(function () {
+  var fnv = function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+  var colors = { node1: '#141414', node2: '#FF4A1C', node3: '#8F8A7E' };
+  var short = { node1: 'n1', node2: 'n2', node3: 'n3' };
+  var ring = document.getElementById('ring');
+  var v = [];
+  ['node1', 'node2', 'node3'].forEach(function (n) { for (var i = 0; i < 100; i++) v.push({ h: fnv(n + '#' + i), n: n }); });
+  v.sort(function (a, b) { return a.h - b.h; });
+  v.forEach(function (x, i) {
+    var t = document.createElement('div');
+    t.className = 'tick';
+    t.style.height = (i % 2 ? 34 : 26) + 'px';
+    t.style.background = colors[x.n];
+    t.style.transform = 'rotate(' + (x.h / 4294967296 * 360 + 180).toFixed(2) + 'deg) translateY(332px)';
+    ring.appendChild(t);
+  });
+  var C = 380;
+  ['cart:7731', 'user:42', 'token:x1', 'mykey', 'session:9f', 'tempkey'].forEach(function (name) {
+    var h = fnv(name);
+    var i = v.findIndex(function (x) { return x.h >= h; }); if (i < 0) i = 0;
+    var p = v[i].n, j = i; while (v[j % v.length].n === p) j++;
+    var r = v[j % v.length].n;
+    var a = h / 4294967296 * Math.PI * 2;
+    var d = document.createElement('div');
+    d.className = 'dot'; d.style.background = colors[p];
+    d.style.left = (C + 300 * Math.sin(a)) + 'px'; d.style.top = (C - 300 * Math.cos(a)) + 'px';
+    var l = document.createElement('div');
+    l.className = 'klabel';
+    l.style.left = (C + 240 * Math.sin(a)) + 'px'; l.style.top = (C - 240 * Math.cos(a)) + 'px';
+    l.innerHTML = '<div style="font-weight:700">' + name + '</div><div style="color:#5E5A52">' + short[p] + ' · ' + short[r] + '</div>';
+    ring.appendChild(d); ring.appendChild(l);
+  });
+})();
+</script>
+</body>
+</html>
