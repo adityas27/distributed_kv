@@ -1,0 +1,13 @@
+﻿{
+    "timestamp":  "2026-12-06T00:53:46.4502209+05:30",
+    "host_cpu":  "Intel(R) Core(TM) Ultra 7 155U",
+    "cores":  12,
+    "logical_processors":  14,
+    "ram_gb":  15.5,
+    "os":  "Microsoft Windows 11 Pro",
+    "go":  "go version go1.27.4 windows/amd64",
+    "redis":  "Redis server v=8.12.1 sha=00000000:0 malloc=libc bits=64 build=66a7ab36b75bb24a",
+    "duration_s":  12,
+    "clients":  50,
+    "note":  "client and servers on the same machine (loopback); absolute numbers are machine-specific"
+}

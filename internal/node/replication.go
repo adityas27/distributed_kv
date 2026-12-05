@@ -326,12 +326,11 @@ func (n *Node) replicate(op replOp) {
 }
 
 // applyRemote applies a replicated / migrated mutation from a peer.
-func (n *Node) applyRemote(del bool, key string, val []byte, version uint64, ttlMs int64) bool {
+func (n *Node) applyRemote(del bool, key string, val []byte, version uint64, ttlMs int64) (bool, error) {
 	n.clock.Observe(version)
 	if del {
 		n.store.Delete(key, version)
-		n.logDelete(key, version)
-		return true
+		return true, n.logDelete(key, version)
 	}
 	var exp int64
 	if ttlMs > 0 {
@@ -339,8 +338,7 @@ func (n *Node) applyRemote(del bool, key string, val []byte, version uint64, ttl
 	}
 	it := engine.Item{Key: key, Value: val, ExpireAt: exp, Version: version}
 	if !n.store.Apply(it) {
-		return false
+		return false, nil
 	}
-	n.logSet(it)
-	return true
+	return true, n.logSet(it)
 }

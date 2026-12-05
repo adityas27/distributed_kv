@@ -176,7 +176,7 @@ async function tick() {
   document.getElementById("scale").innerHTML = a.enabled ? [
     ["recommendation", a.recommendation], ["active / standby nodes", `${a.active_nodes} / ${a.standby_nodes}`],
     ["cluster ops/s", fmt(a.cluster_ops)], ["forecast ops/s", fmt(a.forecast_ops)],
-    ["CPU-capacity utilisation", pct(a.utilisation || 0)], ["memory utilisation", pct(a.mem_utilisation || 0)],
+    ["capacity utilisation (ops/s vs target)", pct(a.utilisation || 0)], ["memory utilisation", pct(a.mem_utilisation || 0)],
     ["active cost", "$" + (a.cost_per_hour || 0).toFixed(2) + "/h"], ["last action", a.last_action || "–"],
   ].map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join("") : `<span class="muted">autoscaling not evaluated on this node</span><span></span>`;
 

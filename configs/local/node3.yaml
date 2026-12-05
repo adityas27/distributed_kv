@@ -8,4 +8,5 @@ cache: {max_memory: 256MB, eviction_policy: adaptive}
 intelligence:
   mode: active
   hot_keys: {threshold_ops: 500}
-  autoscale: {enabled: true, target_ops_per_node: 15000, min_nodes: 3, max_nodes: 4, cooldown: 20s}
+  prewarm: {enabled: true}   # enabled here for the demo (uses the local origin)
+  autoscale: {enabled: true, target_ops_per_node: 8000, min_nodes: 3, max_nodes: 4, cooldown: 20s}

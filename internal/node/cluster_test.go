@@ -396,6 +396,7 @@ func TestPrewarmAndReadThrough(t *testing.T) {
 		cfg.Origin.URL = origin.URL + "/kv/{key}"
 		cfg.Intelligence.Mode = "active"
 		cfg.Intelligence.SampleRate = 1
+		cfg.Intelligence.Prewarm.Enabled = true
 		cfg.Intelligence.Prewarm.MinConfidence = 0.6
 	})
 	cl := c.client("n1")

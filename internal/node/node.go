@@ -284,24 +284,32 @@ func (t storeTarget) EachRecord(emit func(persistence.Record) error) error {
 	return err
 }
 
-func (n *Node) logSet(it engine.Item) {
+// errPersistence is returned to clients when a mutation could not be logged:
+// the write is in memory but not durable, so it is not acknowledged as OK.
+var errPersistence = errors.New("ERR persistence failure: write not durable")
+
+func (n *Node) logSet(it engine.Item) error {
 	if n.persist == nil {
-		return
+		return nil
 	}
 	if err := n.persist.Append(persistence.Record{Op: persistence.OpSet, Key: it.Key, Value: it.Value, ExpireAt: it.ExpireAt, Version: it.Version}); err != nil {
 		n.metrics.walErrors.Add(1)
 		n.log.Error("wal append failed", "err", err)
+		return errPersistence
 	}
+	return nil
 }
 
-func (n *Node) logDelete(key string, version uint64) {
+func (n *Node) logDelete(key string, version uint64) error {
 	if n.persist == nil {
-		return
+		return nil
 	}
 	if err := n.persist.Append(persistence.Record{Op: persistence.OpDelete, Key: key, Version: version}); err != nil {
 		n.metrics.walErrors.Add(1)
 		n.log.Error("wal append failed", "err", err)
+		return errPersistence
 	}
+	return nil
 }
 
 // ---- load reporting ---------------------------------------------------------

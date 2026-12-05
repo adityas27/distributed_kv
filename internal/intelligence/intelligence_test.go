@@ -124,6 +124,7 @@ func testCfg(mode string) config.IntelligenceConfig {
 	c.SampleRate = 1
 	c.Window = config.Duration(time.Second)
 	c.HotKeys.ThresholdOps = 100
+	c.Prewarm.Enabled = true
 	return c
 }
 
@@ -327,5 +328,22 @@ func TestAutoscalerPredictsRamp(t *testing.T) {
 	}
 	if act.roles["s0"] != cluster.RoleActive {
 		t.Fatalf("predictive scale-out did not happen: %+v", a.Status())
+	}
+}
+
+// A one-second burst that has already ended must not trigger a scale-out,
+// even though Holt's trend term extrapolates it far into the future.
+func TestAutoscalerIgnoresEndedBurst(t *testing.T) {
+	act := &fakeAct{}
+	cfg := config.Default().Intelligence.Autoscale
+	cfg.TargetOpsPerNode = 15000
+	cfg.Cooldown = 0
+	a := NewAutoscaler(cfg, time.Second, act, func(Decision) {})
+	now := time.Now()
+	for i, ops := range []float64{0, 0, 0, 50000, 20, 20, 20, 20, 20, 20} {
+		a.Evaluate(now.Add(time.Duration(i)*time.Second), members(ops, 3, 1), "a0", true)
+	}
+	if len(act.roles) != 0 {
+		t.Fatalf("short burst caused scaling: %v (status %+v)", act.roles, a.Status())
 	}
 }

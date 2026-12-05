@@ -213,8 +213,10 @@ func Default() Config {
 		Persistence: PersistenceConfig{Enabled: true, Fsync: "everysec", SnapshotInterval: Duration(5 * time.Minute), SnapshotWALSize: 64 << 20},
 		Intelligence: IntelligenceConfig{
 			Mode: "off", SampleRate: 0.25, Window: Duration(time.Second),
-			HotKeys:     HotKeyConfig{ThresholdOps: 1000, TopK: 64, MaxHot: 32, ExtraReplication: true},
-			Prewarm:     PrewarmConfig{Enabled: true, MinConfidence: 0.5, MaxInflight: 64},
+			HotKeys: HotKeyConfig{ThresholdOps: 1000, TopK: 64, MaxHot: 32, ExtraReplication: true},
+			// Prewarming is opt-in: it works (most prefetched keys are later
+			// read) but showed no end-to-end gain in our benchmark; see docs/BENCHMARKS.md.
+			Prewarm:     PrewarmConfig{Enabled: false, MinConfidence: 0.5, MaxInflight: 64},
 			AdaptiveTTL: AdaptiveTTLConfig{Enabled: true, RefreshAhead: true, ColdTTL: Duration(10 * time.Minute), IdleAfter: Duration(5 * time.Minute), MemoryPressure: 0.85},
 			Autoscale: AutoscaleConfig{Enabled: true, TargetOpsPerNode: 20000, HighWatermark: 0.8, LowWatermark: 0.3, MemoryHigh: 0.85,
 				Horizon: Duration(30 * time.Second), Cooldown: Duration(60 * time.Second), MinNodes: 1, MaxNodes: 16},

@@ -340,13 +340,19 @@ func (n *Node) execLocal(args [][]byte) protocol.Value {
 		}
 		// protocol.ReadCommand allocates every argument freshly, so the
 		// store can take ownership of val without copying.
-		n.write(key, val, exp)
+		if _, err := n.write(key, val, exp); err != nil {
+			return errReply(err.Error())
+		}
 		return okReply
 	case "DEL":
 		if len(args) != 2 {
 			return errReply("ERR wrong number of arguments")
 		}
-		if n.del(string(args[1])) {
+		existed, err := n.del(string(args[1]))
+		if err != nil {
+			return errReply(err.Error())
+		}
+		if existed {
 			return intReply(1)
 		}
 		return intReply(0)
@@ -386,10 +392,13 @@ func (n *Node) execLocal(args [][]byte) protocol.Value {
 			return intReply(0)
 		}
 		if d <= 0 {
-			n.del(key)
-			return intReply(1)
+			_, err = n.del(key)
+		} else {
+			_, err = n.write(key, it.Value, time.Now().Add(d).UnixNano())
 		}
-		n.write(key, it.Value, time.Now().Add(d).UnixNano())
+		if err != nil {
+			return errReply(err.Error())
+		}
 		return intReply(1)
 	case "PERSIST":
 		key := string(args[1])
@@ -397,30 +406,38 @@ func (n *Node) execLocal(args [][]byte) protocol.Value {
 		if !ok || it.ExpireAt == 0 {
 			return intReply(0)
 		}
-		n.write(key, it.Value, 0)
+		if _, err := n.write(key, it.Value, 0); err != nil {
+			return errReply(err.Error())
+		}
 		return intReply(1)
 	}
 	return errReply("ERR unsupported forwarded command")
 }
 
 // write performs a local write as the key's primary: assign a version, apply
-// to memory, log to the WAL, replicate.
-func (n *Node) write(key string, val []byte, expireAt int64) uint64 {
+// to memory, log to the WAL, replicate. A WAL failure is returned (and the
+// write is not replicated) so the client is never told OK for a write that
+// is not durable.
+func (n *Node) write(key string, val []byte, expireAt int64) (uint64, error) {
 	v := n.clock.Next()
 	it := engine.Item{Key: key, Value: val, ExpireAt: expireAt, Version: v}
 	if n.store.Apply(it) {
-		n.logSet(it)
+		if err := n.logSet(it); err != nil {
+			return v, err
+		}
 	}
 	n.replicate(replOp{key: key, val: val, expireAt: expireAt, version: v})
-	return v
+	return v, nil
 }
 
-func (n *Node) del(key string) bool {
+func (n *Node) del(key string) (bool, error) {
 	v := n.clock.Next()
 	existed := n.store.Delete(key, v)
-	n.logDelete(key, v)
+	if err := n.logDelete(key, v); err != nil {
+		return existed, err
+	}
 	n.replicate(replOp{del: true, key: key, version: v})
-	return existed
+	return existed, nil
 }
 
 // ---- cluster port ----------------------------------------------------------------
@@ -465,7 +482,13 @@ func (n *Node) handleCluster(s *server.Session, args [][]byte, w *protocol.Write
 				w.WriteError("ERR bad apply entry")
 				return
 			}
-			if n.applyRemote(bytes.Equal(body[i], []byte("D")), string(body[i+1]), body[i+2], ver, ttl) {
+			ok, err := n.applyRemote(bytes.Equal(body[i], []byte("D")), string(body[i+1]), body[i+2], ver, ttl)
+			if err != nil {
+				// the sender keeps a hint and retries the whole batch later
+				w.WriteError(err.Error())
+				return
+			}
+			if ok {
 				applied++
 			}
 		}

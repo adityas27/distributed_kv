@@ -27,27 +27,28 @@ import (
 )
 
 type opts struct {
-	name       string
-	addrs      []string
-	cluster    bool
-	clients    int
-	duration   time.Duration
-	warmup     time.Duration
-	keys       int
-	valueSize  int
-	read       float64
-	dist       string
-	zipfS      float64
-	hotFrac    float64
-	hotKeys    int
-	shiftEvery time.Duration
-	preload    bool
-	cacheAside bool
-	ttl        time.Duration
-	rate       float64
-	seqLen     int
-	jsonOut    string
-	pipeline   int
+	name        string
+	addrs       []string
+	cluster     bool
+	clients     int
+	duration    time.Duration
+	warmup      time.Duration
+	keys        int
+	valueSize   int
+	read        float64
+	dist        string
+	zipfS       float64
+	hotFrac     float64
+	hotKeys     int
+	shiftEvery  time.Duration
+	preload     bool
+	cacheAside  bool
+	ttl         time.Duration
+	rate        float64
+	seqLen      int
+	jsonOut     string
+	pipeline    int
+	preloadOnly bool
 }
 
 // Result is written as JSON for reproducible comparisons.
@@ -99,8 +100,26 @@ func main() {
 	flag.IntVar(&o.seqLen, "seq-len", 4, "sequence: keys per session (e.g. profile -> orders -> cart -> recs)")
 	flag.StringVar(&o.jsonOut, "json", "", "write the result as JSON to this file")
 	flag.IntVar(&o.pipeline, "pipeline", 1, "commands per round trip")
+	flag.BoolVar(&o.preloadOnly, "preload-only", false, "only preload the keyspace, then exit")
+	report := flag.String("report", "", "print a Markdown table summarising the result JSON files in this directory, then exit")
 	flag.Parse()
 	o.addrs = strings.Split(addrs, ",")
+	if *report != "" {
+		if err := printReport(*report); err != nil {
+			fmt.Fprintln(os.Stderr, "cpbench:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if o.preloadOnly {
+		if err := preload(o, func(key string) [][]byte {
+			return [][]byte{[]byte("SET"), []byte(key), make([]byte, o.valueSize)}
+		}); err != nil {
+			fmt.Fprintln(os.Stderr, "cpbench:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	res, err := run(o)
 	if err != nil {

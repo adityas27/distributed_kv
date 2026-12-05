@@ -80,20 +80,31 @@ func DecodePayload(p []byte) (Record, error) {
 	r.ExpireAt = int64(binary.LittleEndian.Uint64(p[9:]))
 	p = p[17:]
 	kl, n := binary.Uvarint(p)
-	if n <= 0 || kl > uint64(len(p)-n) {
+	if n <= 0 || n != uvarintLen(kl) || kl > uint64(len(p)-n) {
 		return r, ErrCorrupt
 	}
 	p = p[n:]
 	r.Key = string(p[:kl])
 	p = p[kl:]
 	vl, n := binary.Uvarint(p)
-	if n <= 0 || vl != uint64(len(p)-n) {
+	if n <= 0 || n != uvarintLen(vl) || vl != uint64(len(p)-n) {
 		return r, ErrCorrupt
 	}
 	if vl > 0 {
 		r.Value = append([]byte(nil), p[n:]...)
 	}
 	return r, nil
+}
+
+// uvarintLen is the length of the minimal (canonical) encoding of v; the
+// decoder rejects overlong varints so every record has exactly one encoding.
+func uvarintLen(v uint64) int {
+	n := 1
+	for v >= 0x80 {
+		v >>= 7
+		n++
+	}
+	return n
 }
 
 // RecordReader iterates framed records from a stream.

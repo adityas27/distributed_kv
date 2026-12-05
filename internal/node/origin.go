@@ -97,7 +97,10 @@ func (n *Node) loadFromOrigin(key string) ([]byte, bool) {
 	if n.origin.ttl > 0 {
 		exp = time.Now().Add(n.origin.ttl).UnixNano()
 	}
-	n.write(key, v, exp)
+	// A WAL failure only means the cached copy is not durable; the value is
+	// still correct, so it is served either way (the origin stays the source
+	// of truth).
+	_, _ = n.write(key, v, exp)
 	return v, true
 }
 

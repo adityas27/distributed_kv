@@ -421,12 +421,15 @@ func (e *Engine) window(now time.Time) {
 				kind = "hot-key-predicted"
 				detail = fmt.Sprintf("forecast %.0f ops/s (now %.0f)", st.forecast, st.rate)
 			}
-			exec := false
-			if e.mode == ModeActive && e.cfg.HotKeys.ExtraReplication && e.act.IsPrimary(k) {
+			// In active mode every node acts on a hot key (non-owners start
+			// serving it locally); the key's primary performs the allocation.
+			exec := e.mode == ModeActive && e.cfg.HotKeys.ExtraReplication
+			if exec && e.act.IsPrimary(k) {
 				e.act.PromoteHot(k)
 				e.promotions.Add(1)
-				exec = true
-				detail += "; replicated to all active nodes"
+				detail += "; this node (primary) replicated it to all active nodes"
+			} else if exec {
+				detail += "; replicated to all active nodes by its primary, served locally here"
 			}
 			e.decide(Decision{Time: now, Kind: kind, Subject: k, Detail: detail, Executed: exec})
 		}

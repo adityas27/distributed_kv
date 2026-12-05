@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/adityas27/distributed_kv/internal/protocol"
@@ -222,6 +223,9 @@ type ClusterClient struct {
 	topo    Topology
 	clients map[string]*Client
 	fetched time.Time
+
+	refreshing atomic.Bool
+	refreshes  atomic.Int64
 }
 
 // NewCluster creates a cluster-aware client using seeds (client addresses).
@@ -251,6 +255,7 @@ func (cc *ClusterClient) Refresh() error {
 		cc.mu.Lock()
 		cc.topo, cc.ring, cc.fetched = t, ring.New(t.Nodes, t.VNodes), time.Now()
 		cc.mu.Unlock()
+		cc.refreshes.Add(1)
 		return nil
 	}
 	return fmt.Errorf("cachepilot: no seed reachable: %v", lastErr)
@@ -279,8 +284,14 @@ func (cc *ClusterClient) For(key string) *Client {
 	id := cc.ring.Primary(key)
 	addr := cc.topo.ClientAddrs[id]
 	cc.mu.RUnlock()
-	if stale {
-		go cc.Refresh()
+	// at most one background refresh at a time (single-flight): without
+	// this, every request made while the topology is stale would start its
+	// own refresh and flood the servers with connections.
+	if stale && cc.refreshing.CompareAndSwap(false, true) {
+		go func() {
+			defer cc.refreshing.Store(false)
+			_ = cc.Refresh()
+		}()
 	}
 	if addr == "" {
 		addr = cc.seeds[0]

@@ -30,7 +30,9 @@ type AutoscaleStatus struct {
 //
 // Each window the cluster leader sums the load reported by active members,
 // forecasts it Horizon ahead with Holt smoothing, and compares the larger of
-// (current, forecast) with capacity = active nodes x TargetOpsPerNode.
+// (current, forecast) with capacity = active nodes x TargetOpsPerNode. The
+// forecast only counts when current utilisation is at least half the high
+// watermark, so short bursts that have already ended do not trigger scaling.
 //
 //   - Scale out when utilisation > HighWatermark (or memory > MemoryHigh) for
 //     3 consecutive windows: activate the cheapest standby node; if there is
@@ -101,7 +103,12 @@ func (a *Autoscaler) Evaluate(now time.Time, members []cluster.Member, selfID st
 		ForecastOps: forecast, Utilisation: util, MemUtilisation: memUtil, CostPerHour: cost,
 		Recommendation: "steady", LastAction: a.status.LastAction}
 
-	high := util > a.cfg.HighWatermark || (a.cfg.MemoryHigh > 0 && memUtil > a.cfg.MemoryHigh)
+	// The forecast may only bring a scale-out forward when current load is
+	// already substantial: a trend extrapolated from a short burst that has
+	// already ended must not provision capacity (seen in demo rehearsal).
+	curUtil := ops / capacity
+	forecastHigh := util > a.cfg.HighWatermark && curUtil >= a.cfg.HighWatermark/2
+	high := curUtil > a.cfg.HighWatermark || forecastHigh || (a.cfg.MemoryHigh > 0 && memUtil > a.cfg.MemoryHigh)
 	low := util < a.cfg.LowWatermark && (a.cfg.MemoryHigh <= 0 || memUtil < a.cfg.MemoryHigh*0.6)
 	if high {
 		a.highRun++

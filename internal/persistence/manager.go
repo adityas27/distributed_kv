@@ -53,6 +53,8 @@ type Manager struct {
 	snapshots int
 	stop      chan struct{}
 	done      chan struct{}
+	closeMu   sync.Mutex
+	closed    bool
 }
 
 // Open recovers state from opts.Dir into target and opens the WAL for new
@@ -238,6 +240,12 @@ func (m *Manager) Info() map[string]any {
 // Close stops background snapshots and closes the WAL. If finalSnapshot is
 // set a snapshot is taken first so the next start-up is fast.
 func (m *Manager) Close(finalSnapshot bool) error {
+	m.closeMu.Lock()
+	defer m.closeMu.Unlock()
+	if m.closed {
+		return nil
+	}
+	m.closed = true
 	close(m.stop)
 	<-m.done
 	if finalSnapshot {

@@ -65,8 +65,8 @@ func (a actuator) ApplyTTL(key string, ttl time.Duration) bool {
 	if !ok || it.ExpireAt != 0 {
 		return false
 	}
-	n.write(key, it.Value, time.Now().Add(ttl).UnixNano())
-	return true
+	_, err := n.write(key, it.Value, time.Now().Add(ttl).UnixNano())
+	return err == nil
 }
 
 func (a actuator) SetRole(nodeID, role string) error { return a.n.members.SetRole(nodeID, role) }

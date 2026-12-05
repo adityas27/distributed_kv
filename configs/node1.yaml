@@ -42,7 +42,7 @@ intelligence:
   sample_rate: 0.25
   window: 1s
   hot_keys: {threshold_ops: 1000, top_k: 64, max_hot: 32, extra_replication: true}
-  prewarm: {enabled: true, min_confidence: 0.5, max_inflight: 64}
+  prewarm: {enabled: false, min_confidence: 0.5, max_inflight: 64}   # opt-in; needs origin.url
   adaptive_ttl: {enabled: true, refresh_ahead: true, cold_ttl: 10m, idle_after: 5m, memory_pressure: 0.85}
   autoscale:
     enabled: true

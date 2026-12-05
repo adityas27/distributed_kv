@@ -1,0 +1,138 @@
+{
+  "name": "D-scaling-1node-rf1-r1",
+  "started": "2026-12-06T00:44:47.9632727+05:30",
+  "options": {
+    "addrs": [
+      "127.0.0.1:7401"
+    ],
+    "cache_aside": false,
+    "clients": 50,
+    "cluster_client": true,
+    "dist": "uniform",
+    "hot_frac": 0.5,
+    "keys": 100000,
+    "pipeline": 1,
+    "rate": 0,
+    "read_ratio": 0.9,
+    "ttl_ms": 0,
+    "value_size": 128,
+    "zipf_s": 1.1
+  },
+  "duration_s": 12.0002468,
+  "ops": 428820,
+  "ops_per_sec": 35734.26506528183,
+  "gets": 385937,
+  "sets": 42883,
+  "errors": 27,
+  "hit_ratio": 1,
+  "latency": {
+    "all": {
+      "count": 428820,
+      "mean_us": 1296.7946723566997,
+      "p50_us": 1156.2685194500648,
+      "p95_us": 3628.865932551264,
+      "p99_us": 7071.6330963700975,
+      "p999_us": 13780.612339822364,
+      "max_us": 74532.6
+    },
+    "get": {
+      "count": 385937,
+      "mean_us": 1296.8334875899434,
+      "p50_us": 1156.2685194500648,
+      "p95_us": 3628.865932551264,
+      "p99_us": 7071.6330963700975,
+      "p999_us": 13780.612339822364,
+      "max_us": 74532.6
+    },
+    "set": {
+      "count": 42883,
+      "mean_us": 1296.4453443089337,
+      "p50_us": 1156.2685194500648,
+      "p95_us": 3628.865932551264,
+      "p99_us": 7071.6330963700975,
+      "p999_us": 13780.612339822364,
+      "max_us": 65894.8
+    }
+  },
+  "timeline": [
+    {
+      "t": 1,
+      "ops": 54206,
+      "hit_ratio": 1,
+      "p99_us": 3991.7525258063906
+    },
+    {
+      "t": 2,
+      "ops": 41308,
+      "hit_ratio": 1,
+      "p99_us": 3991.7525258063906
+    },
+    {
+      "t": 3,
+      "ops": 41500,
+      "hit_ratio": 1,
+      "p99_us": 4390.927778387029
+    },
+    {
+      "t": 4,
+      "ops": 14991,
+      "hit_ratio": 1,
+      "p99_us": 10353.578016395462
+    },
+    {
+      "t": 5,
+      "ops": 18704,
+      "hit_ratio": 1,
+      "p99_us": 16674.540931185064
+    },
+    {
+      "t": 6,
+      "ops": 30112,
+      "hit_ratio": 1,
+      "p99_us": 7778.796406007109
+    },
+    {
+      "t": 7,
+      "ops": 44831,
+      "hit_ratio": 1,
+      "p99_us": 3628.865932551264
+    },
+    {
+      "t": 8,
+      "ops": 45630,
+      "hit_ratio": 1,
+      "p99_us": 3628.865932551264
+    },
+    {
+      "t": 9,
+      "ops": 45546,
+      "hit_ratio": 1,
+      "p99_us": 3298.9690295920577
+    },
+    {
+      "t": 10,
+      "ops": 32964,
+      "hit_ratio": 1,
+      "p99_us": 6428.757360336452
+    },
+    {
+      "t": 11,
+      "ops": 27633,
+      "hit_ratio": 1,
+      "p99_us": 7778.796406007109
+    },
+    {
+      "t": 12,
+      "ops": 31395,
+      "hit_ratio": 1,
+      "p99_us": 6428.757360336452
+    }
+  ],
+  "first_errors": [
+    "dial tcp 127.0.0.1:7401: connectex: No connection could be made because the target machine actively refused it.",
+    "dial tcp 127.0.0.1:7401: connectex: No connection could be made because the target machine actively refused it.",
+    "dial tcp 127.0.0.1:7401: connectex: No connection could be made because the target machine actively refused it.",
+    "dial tcp 127.0.0.1:7401: connectex: No connection could be made because the target machine actively refused it.",
+    "dial tcp 127.0.0.1:7401: connectex: No connection could be made because the target machine actively refused it."
+  ]
+}

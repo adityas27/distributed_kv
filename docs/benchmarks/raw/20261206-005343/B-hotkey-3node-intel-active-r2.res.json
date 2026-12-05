@@ -1,0 +1,15 @@
+{
+    "cpu_seconds":  72.89,
+    "wall_seconds":  16.28,
+    "peak_rss_mib":  254.2,
+    "processes":  3,
+    "server":  {
+                   "hits":  421330,
+                   "misses":  106,
+                   "origin_fetches":  0,
+                   "prefetch_loaded":  0,
+                   "prefetch_hits":  0,
+                   "forwarded":  164538,
+                   "hot_local_reads":  128694
+               }
+}
