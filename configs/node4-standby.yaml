@@ -1,0 +1,9 @@
+# Optional 4th PC: joins as a STANDBY node. It owns no data until the
+# autoscaler (or an operator) activates it, then the cluster rebalances.
+node: {id: node4, data_dir: ./data/node4, role: standby, cost_per_hour: 0.05}
+network: {bind_addr: 0.0.0.0, advertise_addr: 192.168.1.104, client_port: 7001, cluster_port: 7101, http_port: 7201}
+cluster:
+  seeds: ["192.168.1.101:7101", "192.168.1.102:7101", "192.168.1.103:7101"]
+  replication_factor: 2
+cache: {max_memory: 512MB, eviction_policy: adaptive}
+intelligence: {mode: active}

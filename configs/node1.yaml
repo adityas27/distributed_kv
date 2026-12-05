@@ -1,0 +1,58 @@
+# CachePilot node 1 — LAN deployment (one node per PC).
+# Edit advertise_addr to THIS PC's LAN IP and the seeds to the other PCs' IPs.
+# Every value can also be overridden on the command line (see docs/CONFIGURATION.md).
+node:
+  id: node1
+  data_dir: ./data/node1
+  role: active
+  cost_per_hour: 0.10
+
+network:
+  bind_addr: 0.0.0.0            # listen on all interfaces
+  advertise_addr: 192.168.1.101 # the IP other PCs use to reach this node
+  client_port: 7001             # RESP clients (redis-cli, cpcli, apps)
+  cluster_port: 7101            # node-to-node: heartbeats, forwarding, replication
+  http_port: 7201               # dashboard, JSON API, Prometheus /metrics
+
+cluster:
+  seeds: ["192.168.1.101:7101", "192.168.1.102:7101", "192.168.1.103:7101"]
+  virtual_nodes: 128
+  replication_factor: 2         # copies of each key (primary + 1 replica)
+  replication_mode: sync        # sync | async
+  read_policy: primary          # primary | any
+  heartbeat_interval: 500ms
+  suspect_timeout: 2s
+  dead_timeout: 5s
+  request_timeout: 2s
+
+cache:
+  max_memory: 512MB
+  eviction_policy: adaptive     # lru | lfu | adaptive
+  shards: 64
+  max_value_size: 8MB
+
+persistence:
+  enabled: true
+  fsync: everysec               # always | everysec | no
+  snapshot_interval: 5m
+  snapshot_wal_size: 64MB
+
+intelligence:
+  mode: active                  # off | monitor | active
+  sample_rate: 0.25
+  window: 1s
+  hot_keys: {threshold_ops: 1000, top_k: 64, max_hot: 32, extra_replication: true}
+  prewarm: {enabled: true, min_confidence: 0.5, max_inflight: 64}
+  adaptive_ttl: {enabled: true, refresh_ahead: true, cold_ttl: 10m, idle_after: 5m, memory_pressure: 0.85}
+  autoscale:
+    enabled: true
+    target_ops_per_node: 20000
+    high_watermark: 0.8
+    low_watermark: 0.3
+    memory_high: 0.85
+    horizon: 30s
+    cooldown: 60s
+    min_nodes: 3
+    max_nodes: 8
+
+log: {level: info, format: text}

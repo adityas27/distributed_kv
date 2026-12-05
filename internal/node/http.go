@@ -251,3 +251,6 @@ func (n *Node) prometheus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 	_, _ = w.Write([]byte(b.String()))
 }
+
+// Status returns this node's status (as served by /api/node).
+func (n *Node) Status() NodeStatus { return n.nodeStatus() }

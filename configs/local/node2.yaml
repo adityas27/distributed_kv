@@ -1,0 +1,11 @@
+# Local multi-process cluster: node2 on this machine (127.0.0.1, ports 7002/7102/7202).
+node: {id: node2, data_dir: ./data/local/node2, role: active, cost_per_hour: 0.20}
+network: {bind_addr: 127.0.0.1, advertise_addr: 127.0.0.1, client_port: 7002, cluster_port: 7102, http_port: 7202}
+cluster:
+  seeds: ["127.0.0.1:7101", "127.0.0.1:7102", "127.0.0.1:7103"]
+  replication_factor: 2
+cache: {max_memory: 256MB, eviction_policy: adaptive}
+intelligence:
+  mode: active
+  hot_keys: {threshold_ops: 500}
+  autoscale: {enabled: true, target_ops_per_node: 15000, min_nodes: 3, max_nodes: 4, cooldown: 20s}

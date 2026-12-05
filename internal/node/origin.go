@@ -121,18 +121,13 @@ func (n *Node) prefetchLocal(key string) {
 	}
 }
 
-// prefetch routes a prefetch to the key's primary. Repeated predictions of
-// the same key within a few seconds are suppressed, and the number of
+// prefetch routes a prefetch to the key's primary. Repeated remote
+// predictions of the same key within a second are suppressed, and the number of
 // in-flight prefetches is bounded so prewarming can never flood a node.
 func (n *Node) prefetch(key string) {
 	if n.origin == nil {
 		return
 	}
-	now := time.Now()
-	if t, ok := n.recentPrefetch.Load(key); ok && now.Sub(t.(time.Time)) < 5*time.Second {
-		return
-	}
-	n.recentPrefetch.Store(key, now)
 	primary := n.ring().Primary(key)
 	if primary == "" {
 		return
@@ -143,6 +138,16 @@ func (n *Node) prefetch(key string) {
 		}
 		return
 	}
+	if _, ok := n.store.Peek(key); ok {
+		return // we hold a copy (replica / hot key), so the primary does too
+	}
+	// Suppress repeated remote prefetch requests for the same key briefly:
+	// a popular predecessor would otherwise trigger one per read.
+	now := time.Now()
+	if t, ok := n.recentPrefetch.Load(key); ok && now.Sub(t.(time.Time)) < time.Second {
+		return
+	}
+	n.recentPrefetch.Store(key, now)
 	m, ok := n.members.Member(primary)
 	if !ok {
 		return
