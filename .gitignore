@@ -1,5 +1,21 @@
+# build output
+/bin/
 *.exe
+*.test
+*.out
+*.prof
+
+# runtime data
+/data/
 *.log
-test
-md
-btc
+*.snap
+*.snap.tmp
+
+# benchmark scratch output (curated results live in docs/benchmarks)
+/bench-results/
+
+# local editor/OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

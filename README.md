@@ -1,258 +1,106 @@
-# Distributed KV Cache
+# CachePilot
 
-A high-performance, distributed in-memory key-value cache built in Go. Features include consistent hashing, automatic replication, crash recovery, and real-time monitoring.
+**An AI-assisted distributed cache in Go.** CachePilot nodes run on separate
+machines on a LAN, split the keyspace with consistent hashing, replicate every
+key, survive node crashes and network failures, persist data with a
+write-ahead log, and run an asynchronous intelligence layer that detects hot
+keys, prewarms data it predicts will be read, adapts TTLs and eviction, and
+autoscales the cluster — without slowing down the request path.
 
-## What is this?
+It speaks the Redis protocol (RESP), so `redis-cli` and any Redis client
+library work out of the box for the supported commands.
 
-This is a distributed cache system similar to Redis or Memcached. It stores key-value pairs in memory across multiple nodes with:
-- **Automatic data distribution** using consistent hashing
-- **Fault tolerance** through 2x replication
-- **Crash recovery** with write-ahead logs and snapshots
-- **Built-in monitoring** via HTTP metrics endpoint
-
-## Quick Start
-
-### Single Node
-
-```bash
-# Build
-go build -o main.exe ./tcp/main.go
-
-# Run
-main.exe
-
-# Connect and test
-nc localhost 9000
-PING
-SET mykey 5
-hello
-GET mykey
 ```
-
-### 3-Node Cluster
-
-```bash
-cd test
-start_cluster.bat
-```
-
-Starts nodes on ports 5000, 5001, 5002 with automatic load balancing.
-
-## Commands
-
-| Command | Usage | Example |
-|---------|-------|---------|
-| `SET` | `SET key length [EX seconds]` | `SET mykey 5` then `hello` |
-| `GET` | `GET key` | `GET mykey` |
-| `DELETE` | `DELETE key` | `DELETE mykey` |
-| `PING` | `PING` | Returns `PONG` |
-| `STATUS` | `STATUS` | Shows cluster health |
-| `STATS` | `STATS` | Shows cache statistics |
-
-### Command Examples
-
-```bash
-# Set a key
-SET mykey 11
-hello world
-> OK
-
-# Set with TTL (expires in 60 seconds)
-SET tempkey 4 EX 60
-data
-> OK
-
-# Get a key
-GET mykey
-> hello world
-
-# Delete a key
-DELETE mykey
-> OK
-
-# Check cluster status
-STATUS
-> NODES:3 ALIVE:3 FAILED:0
-
-# View cache stats
-STATS
-> KEYS:42 MEM:1048576/536870912 HITS:1250 MISSES:50 RATE:96.2%
-```
-
-## Configuration
-
-### Environment Variables
-
-```bash
-# Cluster mode
-set CLUSTER_NODE_ID=node1
-set CLUSTER_ROUTING=true
-
-# Observability
-set METRICS_ADDR=:8080
-set LOG_LEVEL=INFO
-set LOG_FORMAT=json
-```
-
-### Cluster Config (cluster/cluster.json)
-
-```json
-{
-    "virtual_nodes": 100,
-    "nodes": [
-        {"id": "node1", "address": "localhost:5000"},
-        {"id": "node2", "address": "localhost:5001"},
-        {"id": "node3", "address": "localhost:5002"}
-    ]
-}
-```
-
-## Monitoring
-
-### HTTP Metrics
-
-```bash
-# View metrics
-curl http://localhost:8080/metrics
-
-# Health check
-curl http://localhost:8080/health
-```
-
-Returns JSON with request rates, latency, cache stats, and memory usage.
-
-## Client Examples
-
-### Go
-```go
-conn, _ := net.Dial("tcp", "localhost:5000")
-fmt.Fprintln(conn, "SET mykey 5")
-fmt.Fprintln(conn, "hello")
-// Read response...
-```
-
-### Python
-```python
-import socket
-conn = socket.socket()
-conn.connect(('localhost', 5000))
-conn.sendall(b"SET mykey 5\nhello\n")
-print(conn.recv(1024))  # OK
-```
-
-### Bash
-```bash
-echo -e "SET mykey 5\nhello" | nc localhost 5000
-echo "GET mykey" | nc localhost 5000
-```
-
-### Included Client
-
-```bash
-cd client
-go build -o client.exe simple_client.go
-client.exe  # Interactive mode
-```
-
-## Benchmarking
-
-```bash
-cd benchmark
-go build -o benchmark.exe benchmark.go
-benchmark.exe -clients 10 -duration 30 -read 80 -write 15 -delete 5
-```
-
-Example output:
-```
-Throughput:      4,159 ops/sec
-Latency Average: 120.45 µs
-Success Rate:    99.9%
+  PC A (node1)          PC B (node2)          PC C (node3)          PC D (node4, standby)
+ ┌────────────┐        ┌────────────┐        ┌────────────┐        ┌────────────┐
+ │ 7001 client│◄──────►│ 7001 client│◄──────►│ 7001 client│◄──────►│ 7001 client│
+ │ 7101 cluster  heartbeats · forwarding · replication · rebalancing · prefetch   │
+ │ 7201 http  │  dashboard · JSON API · Prometheus metrics                       │
+ └────────────┘        └────────────┘        └────────────┘        └────────────┘
 ```
 
 ## Features
 
-### Core
-- Thread-safe in-memory storage
-- LRU eviction (configurable limit: 512MB, 100 keys)
-- TTL expiration with background cleanup
-- Statistics tracking (hits, misses, evictions)
+| Area | What you get |
+|---|---|
+| Core cache | concurrent sharded store, `GET/SET/DEL/EXISTS/TTL/EXPIRE/PERSIST/MGET`, TTL (lazy + active expiry), LRU / LFU / adaptive (LRFU) eviction, memory and key limits |
+| Distribution | consistent hashing with virtual nodes, any node accepts any request and forwards it, cluster-aware Go client that routes directly |
+| Replication | configurable factor, sync or async, batched per peer, versioned last-writer-wins, hinted handoff for replicas that missed writes |
+| Membership | seed-based discovery, full-mesh heartbeats with gossip, suspect/dead failure detection, automatic re-admission, dynamic join/leave, standby nodes |
+| Rebalancing | automatic key migration on every topology change (hottest keys first), catch-up of restarted nodes including deletes |
+| Persistence | segmented WAL with CRC32C and group commit (`always` / `everysec` / `no`), snapshots with compaction, torn-write-safe crash recovery |
+| Intelligence | workload monitoring, hot-key detection (Space-Saving) and prediction (Holt), automatic hot-key replica allocation, predictive prewarming (Markov), refresh-ahead and adaptive TTLs, eviction hints, predictive cost-aware autoscaling — `off` / `monitor` / `active` |
+| Observability | web dashboard on every node, `cpctl top` terminal dashboard, JSON API, Prometheus `/metrics`, structured logs |
 
-### Distribution
-- Consistent hashing with 100 virtual nodes per physical node
-- Automatic request forwarding to correct node
-- Connection pooling for inter-node communication
+## Quick start
 
-### Reliability
-- 2x replication across nodes
-- Heartbeat monitoring (5s interval)
-- Automatic failover when nodes fail
-- Key rebalancing after topology changes
+Requires Go 1.23+ to build (developed with Go 1.27).
 
-### Persistence
-- Write-Ahead Log (WAL) for all writes
-- Periodic snapshots for fast recovery
-- Automatic replay on startup
+```bash
+go build -o bin/ ./cmd/...                         # cachepilot, cpctl, cpbench, cporigin
 
-### Observability
-- HTTP metrics endpoint (request rates, latency, cache stats)
-- Structured logging (JSON or text format)
-- Benchmark tool for load testing
-
-## Performance
-
-- **Throughput**: 50,000+ ops/sec (single node, 80% reads)
-- **Latency**: 50-200 µs for local operations
-- **Scalability**: Linear read scaling with cluster size
-
-## Architecture
-
-```
-Client → Node 1 (Hash Ring) → Forward to Node 2 (owns key)
-                             ↘ Replicate to Node 3
+# single node
+./bin/cachepilot --config configs/single.yaml
+./bin/cpctl SET greeting "hello world"
+./bin/cpctl GET greeting
+redis-cli -p 7001 GET greeting                     # standard Redis tooling works too
+# dashboard: http://127.0.0.1:7201/
 ```
 
-Each key is:
-1. Hashed to determine owner node
-2. Stored on primary node
-3. Replicated to 1 additional node
-4. Accessible from any node (automatic forwarding)
+Three nodes on one PC (separate processes):
 
-## Project Structure
-
-```
-distributed_kv/
-├── tcp/main.go           # Main server
-├── storage/              # Cache with LRU/TTL
-├── parser/               # Command parser
-├── persistence/          # WAL & snapshots
-├── cluster/              # Distribution & replication
-├── observability/        # Metrics & logging
-├── benchmark/            # Load testing tool
-└── test/                 # Test scripts
+```powershell
+.\scripts\local-cluster.ps1 start      # Windows
+scripts/local-cluster.sh start         # Linux / macOS
+bin\cpctl top                          # live terminal dashboard
 ```
 
-## Requirements
+Three PCs on a LAN — on each PC (changing the IP):
 
-- Go 1.16+
-- Optional: netcat (nc) for testing, curl for metrics
+```bash
+cachepilot --config configs/node1.yaml --advertise 192.168.1.101 \
+           --seeds 192.168.1.101:7101,192.168.1.102:7101,192.168.1.103:7101
+```
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for firewall rules and
+troubleshooting.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | components, request path, storage, persistence, membership, replication, rebalancing, folder structure |
+| [CONFIGURATION.md](docs/CONFIGURATION.md) | every YAML option and command-line flag, ports |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | single node, multiple processes, three-PC LAN, standby nodes, origin, shutdown |
+| [INTELLIGENCE.md](docs/INTELLIGENCE.md) | the intelligence layer's algorithms and how it stays off the hot path |
+| [GUARANTEES.md](docs/GUARANTEES.md) | replication and durability guarantees, known limitations |
+| [TESTING.md](docs/TESTING.md) | test tiers, how to run them, multi-PC validation procedure |
+| [BENCHMARKS.md](docs/BENCHMARKS.md) | methodology and measured results, including the Redis baseline |
+| [EXHIBITION.md](docs/EXHIBITION.md) | step-by-step demonstration guide |
+| [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | what is done, test results, open issues |
+
+## Repository layout
+
+```
+cmd/            cachepilot (node), cpctl (CLI + top), cpbench (benchmark), cporigin (demo origin DB)
+internal/       protocol, engine, persistence, ring, cluster, server, node, intelligence, observability, config
+pkg/client/     Go client library (single-node and cluster-aware)
+configs/        LAN node configs, standby node, single node, local multi-process configs
+scripts/        local cluster, benchmark suites, exhibition demo, firewall helper
+test/e2e/       multi-process end-to-end tests
+docs/           documentation
+```
 
 ## Testing
 
 ```bash
-# Unit tests
-go test ./...
-
-# Integration tests
-cd test
-go run test_phase6.go        # Test replication/failover
-test_phase7.bat              # Test metrics/logging
-full_system_test.bat         # Complete system test
+go vet ./...
+go test ./...            # unit, in-process cluster, and multi-process tests
+go test -race ./...      # race detector (needs cgo)
 ```
 
-## Use Cases
+## History
 
-- **Session storage** with automatic expiration
-- **API response caching** to reduce database load
-- **Rate limiting** with distributed counters
-- **Distributed locks** for service coordination
-- **Real-time analytics** with high-speed aggregation
+This repository started as a simpler distributed KV prototype. It was
+rewritten as CachePilot; the original implementation is preserved at the git
+tag `legacy-v1` (and branch `legacy-v1-branch`).

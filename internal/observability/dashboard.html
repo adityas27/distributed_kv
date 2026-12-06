@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CachePilot — Cluster Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5f6b7a; --line: #e3e6ea;
+    --ok: #1a7f37; --warn: #b26b00; --bad: #c62828; --accent: #2f5bd3; --accent2: #7a3fd1; --chip: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --panel: #171b21; --ink: #e6e9ee; --muted: #94a0b0; --line: #262c35;
+      --ok: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #6e9bff; --accent2: #b48cff; --chip: #1f252e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  header .live { margin-left: auto; font-size: 12px; color: var(--muted); }
+  main { padding: 20px 24px 40px; display: grid; gap: 20px; }
+  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 12px; }
+  .node .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .node .name { font-weight: 650; font-size: 15px; }
+  .chip { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); }
+  .chip.alive { color: var(--ok); } .chip.suspect { color: var(--warn); } .chip.dead, .chip.left { color: var(--bad); }
+  .chip.leader { color: var(--accent2); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--muted); }
+  .dot.alive { background: var(--ok); } .dot.suspect { background: var(--warn); } .dot.dead, .dot.left { background: var(--bad); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; }
+  .grid2 span:nth-child(odd) { color: var(--muted); }
+  .grid2 span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--chip); border-radius: 4px; overflow: hidden; margin: 8px 0 2px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  canvas { width: 100%; height: 42px; display: block; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: top; }
+  td.num { text-align: right; }
+  .muted { color: var(--muted); }
+  .kind { font-weight: 600; }
+  .kind.scale-out, .kind.hot-key { color: var(--accent); } .kind.hot-key-predicted { color: var(--accent2); }
+  .kind.scale-in, .kind.hot-key-cooled { color: var(--muted); }
+  .scroll { max-height: 320px; overflow: auto; }
+  .ringbar { display: flex; height: 14px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .ringbar div { height: 100%; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>CachePilot</h1>
+  <span class="meta" id="meta">connecting…</span>
+  <span class="live" id="live"></span>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section class="panel">
+    <h2>Hash ring ownership (primary share of keyspace)</h2>
+    <div class="ringbar" id="ringbar"></div>
+    <div class="legend" id="ringlegend"></div>
+  </section>
+  <section class="row" id="nodes"></section>
+  <section class="row">
+    <div class="panel">
+      <h2>Hot keys (cluster-wide)</h2>
+      <table><thead><tr><th>Key</th><th class="num">ops/s</th><th class="num">forecast</th><th>status</th></tr></thead><tbody id="hot"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Autoscaling &amp; cost (leader view)</h2>
+      <div class="grid2" id="scale"></div>
+    </div>
+  </section>
+  <section class="row">
+    <div class="panel">
+      <h2>Intelligence decisions</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Decision</th><th>Subject</th><th>Detail</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h2>Membership events</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Node</th><th>Change</th></tr></thead><tbody id="events"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script>
+const palette = ["#2f5bd3","#1a7f37","#b26b00","#7a3fd1","#c62828","#00838f","#6d4c41","#ad1457"];
+const history = {};
+const colorOf = (() => { const m = {}; let i = 0; return id => m[id] || (m[id] = palette[i++ % palette.length]); })();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n == null ? "–" : n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e4 ? (n/1e3).toFixed(1)+"k" : (Math.round(n*10)/10).toString();
+const bytes = b => b >= 1<<30 ? (b/(1<<30)).toFixed(2)+" GiB" : b >= 1<<20 ? (b/(1<<20)).toFixed(1)+" MiB" : b >= 1024 ? (b/1024).toFixed(0)+" KiB" : b+" B";
+const pct = x => (x*100).toFixed(1)+"%";
+const t = s => new Date(s).toLocaleTimeString();
+
+function spark(canvas, data, color) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  const c = canvas.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0,0,w,h);
+  if (data.length < 2) return;
+  const max = Math.max(1, ...data);
+  c.strokeStyle = color; c.lineWidth = 1.5; c.beginPath();
+  data.forEach((v, i) => { const x = i/(60-1)*w, y = h - 2 - (v/max)*(h-6); i ? c.lineTo(x,y) : c.moveTo(x,y); });
+  c.stroke();
+}
+
+async function tick() {
+  let ov;
+  try {
+    const r = await fetch("/api/overview", {cache: "no-store"});
+    ov = await r.json();
+  } catch (e) {
+    document.getElementById("live").innerHTML = '<span class="err">node unreachable</span>';
+    return;
+  }
+  const cl = ov.cluster, nodes = ov.nodes || [], intel = ov.intelligence || {};
+  document.getElementById("meta").textContent =
+    `viewing via ${cl.self} · leader ${cl.leader} · ring [${cl.ring.join(", ")}]`;
+  document.getElementById("live").textContent = "updated " + new Date().toLocaleTimeString();
+
+  const tot = k => nodes.reduce((a, n) => a + (n.load?.[k] || 0), 0);
+  const keys = nodes.reduce((a, n) => a + (n.engine?.keys || 0), 0);
+  const hits = nodes.reduce((a, n) => a + n.engine.hits, 0), miss = nodes.reduce((a, n) => a + n.engine.misses, 0);
+  const alive = cl.members.filter(m => m.state === "alive").length;
+  const kpis = [
+    ["Nodes alive", `${alive} / ${cl.members.length}`], ["Cluster ops/s", fmt(tot("ops"))],
+    ["Keys (incl. replicas)", fmt(keys)], ["Hit ratio", hits+miss ? pct(hits/(hits+miss)) : "–"],
+    ["Hot keys", (intel.hot || []).length], ["Intelligence", intel.mode || "off"],
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(([l, v]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+
+  const own = cl.ownership || {};
+  document.getElementById("ringbar").innerHTML = Object.entries(own).map(([id, f]) => `<div title="${esc(id)} ${pct(f)}" style="width:${f*100}%;background:${colorOf(id)}"></div>`).join("");
+  document.getElementById("ringlegend").innerHTML = Object.entries(own).map(([id, f]) => `<span><span class="dot" style="background:${colorOf(id)}"></span> ${esc(id)} ${pct(f)}</span>`).join("");
+
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  document.getElementById("nodes").innerHTML = cl.members.map(m => {
+    const n = byId[m.id];
+    const h = history[m.id] = (history[m.id] || []);
+    if (n) { h.push(n.load.ops || 0); if (h.length > 60) h.shift(); }
+    const leader = m.id === cl.leader ? '<span class="chip leader">leader</span>' : "";
+    if (!n) return `<div class="panel node"><div class="top"><span class="dot ${m.state}"></span><span class="name">${esc(m.id)}</span><span class="chip ${m.state}">${m.state}</span><span class="chip">${m.role}</span>${leader}</div><div class="muted">${esc(m.client)} — no data</div></div>`;
+    const memf = n.engine.memory_max ? n.engine.memory_used / n.engine.memory_max : 0;
+    return `<div class="panel node">
+      <div class="top"><span class="dot ${m.state}"></span><span class="name">${esc(m.id)}</span><span class="chip ${m.state}">${m.state}</span><span class="chip">${esc(n.role)}</span>${leader}</div>
+      <div class="muted" style="font-size:12px">${esc(n.host)} · ${esc(n.addrs.client)} · up ${esc(n.uptime)}</div>
+      <div class="grid2" style="margin-top:8px">
+        <span>ops/s</span><span>${fmt(n.load.ops)}</span>
+        <span>keys</span><span>${fmt(n.engine.keys)}</span>
+        <span>hit ratio</span><span>${pct(n.engine.hit_ratio)}</span>
+        <span>GET p50 / p99</span><span>${fmt(n.latency.get.p50_us)} / ${fmt(n.latency.get.p99_us)} µs</span>
+        <span>forwarded / hot-local</span><span>${fmt(n.counters.forwarded)} / ${fmt(n.counters.hot_local_reads)}</span>
+        <span>replicated / hints</span><span>${fmt(n.replication.sent)} / ${n.replication.hints_pending}</span>
+        <span>CPU / goroutines</span><span>${fmt(n.load.cpu)}% / ${n.load.goroutines}</span>
+        <span>evictions</span><span>${fmt(n.engine.evictions)}</span>
+      </div>
+      <div class="bar" title="memory"><div style="width:${Math.min(100, memf*100)}%"></div></div>
+      <div class="muted" style="font-size:12px">memory ${bytes(n.engine.memory_used)} / ${bytes(n.engine.memory_max)} · ${esc(n.engine.eviction_policy)}</div>
+      <canvas data-id="${esc(m.id)}"></canvas>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("canvas[data-id]").forEach(c => spark(c, history[c.dataset.id] || [], colorOf(c.dataset.id)));
+
+  document.getElementById("hot").innerHTML = (intel.hot || []).map(h =>
+    `<tr><td>${esc(h.key)}</td><td class="num">${fmt(h.rate)}</td><td class="num">${fmt(h.forecast)}</td><td>${h.predicted ? "predicted" : "hot"}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">${intel.mode === "off" ? "intelligence disabled" : "no hot keys"}</td></tr>`;
+
+  const a = intel.autoscale || {};
+  document.getElementById("scale").innerHTML = a.enabled ? [
+    ["recommendation", a.recommendation], ["active / standby nodes", `${a.active_nodes} / ${a.standby_nodes}`],
+    ["cluster ops/s", fmt(a.cluster_ops)], ["forecast ops/s", fmt(a.forecast_ops)],
+    ["capacity utilisation (ops/s vs target)", pct(a.utilisation || 0)], ["memory utilisation", pct(a.mem_utilisation || 0)],
+    ["active cost", "$" + (a.cost_per_hour || 0).toFixed(2) + "/h"], ["last action", a.last_action || "–"],
+  ].map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join("") : `<span class="muted">autoscaling not evaluated on this node</span><span></span>`;
+
+  document.getElementById("decisions").innerHTML = (intel.decisions || []).slice().reverse().slice(0, 60).map(d =>
+    `<tr><td class="muted">${t(d.time)}</td><td class="kind ${esc(d.kind)}">${esc(d.kind)}${d.executed ? "" : " <span class='muted'>(advice)</span>"}</td><td>${esc(d.subject)}</td><td class="muted">${esc(d.detail)}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">none yet</td></tr>`;
+  document.getElementById("events").innerHTML = (cl.events || []).slice().reverse().map(e =>
+    `<tr><td class="muted">${t(e.time)}</td><td>${esc(e.node)}</td><td>${esc(e.change)}</td></tr>`).join("");
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
