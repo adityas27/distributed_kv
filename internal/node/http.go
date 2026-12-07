@@ -114,6 +114,11 @@ func (n *Node) httpHandler() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(observability.DashboardHTML)
 	})
+	fonts := http.FileServerFS(observability.Fonts)
+	mux.HandleFunc("GET /fonts/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		fonts.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"status": "ok", "node": n.id, "ring": n.ring().Nodes()})
 	})
