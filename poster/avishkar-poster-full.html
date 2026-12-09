@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kill a node. Lose nothing. — Fault-Tolerant Distributed KV Cache · Avishkar</title>
+<title>CachePilot — AI-Assisted Distributed Caching System · Aavishkar</title>
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
 @page { size: 2600px 1838px; margin: 0; }
@@ -25,6 +25,7 @@ code, .k { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
 table { border-collapse: collapse; width: 100%; }
 td, th { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid #B9B4A8; }
 th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 2px solid var(--ink); }
+td.r, th.r { text-align: right; }
 .yes { color: var(--org); font-weight: 700; }
 /* architecture */
 .arch { position: relative; width: 100%; height: 560px; }
@@ -38,7 +39,7 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
 .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; box-shadow: 0 0 0 3px var(--bone); }
 .klabel { position: absolute; transform: translate(-50%, -50%); font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.25; text-align: center; white-space: nowrap; }
 /* charts */
-.bar-row { display: grid; grid-template-columns: 128px 1fr 58px; align-items: center; gap: 10px; font-size: 13.5px; }
+.bar-row { display: grid; grid-template-columns: 128px 1fr 70px; align-items: center; gap: 10px; font-size: 13.5px; }
 .bar-track { height: 22px; background: #DCD7CB; position: relative; }
 .bar { height: 100%; }
 .val { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; text-align: right; }
@@ -60,20 +61,20 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
 <div class="poster">
 
 <!-- ============ HEADER ============ -->
-<div class="mono" style="position:absolute; left:56px; right:56px; top:34px; display:flex; justify-content:space-between; align-items:center; font-size:15px; letter-spacing:0.08em; text-transform:uppercase; padding-bottom:12px; border-bottom:2px solid var(--ink)">
-  <span style="font-weight:700">Avishkar 2026–27 · Inter-Collegiate / Institute / Department Research Convention · University of Mumbai</span>
-  <span>Category: Engineering &amp; Technology &nbsp;·&nbsp; Level: [UG] &nbsp;·&nbsp; Slot No.: [&nbsp;&nbsp;&nbsp;&nbsp;]</span>
+<div class="disp" style="position:absolute; left:56px; right:56px; top:18px; text-align:center; line-height:1.15">
+  <div style="font-weight:700; font-size:44px; letter-spacing:0.01em">AAVISHKAR 2026 – 27</div>
+  <div style="font-weight:600; font-size:28px; margin-top:4px">Inter-Collegiate / Institute / Department Research Convention</div>
+  <div style="display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; font-weight:600; font-size:26px; margin-top:6px">
+    <span style="text-align:left">Category: 5 - Engineering and Technology</span>
+    <span>Slot No.: <span style="display:inline-block; width:120px; border-bottom:2px solid var(--ink)"></span></span>
+    <span style="text-align:right">Level: UG</span>
+  </div>
 </div>
 
-<div style="position:absolute; left:52px; top:84px; width:1960px">
-  <h1 class="disp" style="margin:0; font-weight:700; font-size:132px; line-height:0.95; letter-spacing:-0.045em; white-space:nowrap">Kill a node. <span style="color:var(--org)">Lose nothing.</span></h1>
-  <div class="disp" style="margin:14px 0 0 6px; font-weight:500; font-size:34px; letter-spacing:-0.015em; line-height:1.2">Design and Implementation of a Fault-Tolerant, Distributed In-Memory Key-Value Cache using Consistent Hashing, Replication and Write-Ahead Logging</div>
-</div>
-
-<div style="position:absolute; right:56px; top:92px; width:430px; border:2px solid var(--ink); padding:14px 18px; display:flex; flex-direction:column; gap:6px">
-  <div class="cap" style="color:var(--org); font-weight:700">Research Team</div>
-  <div class="disp" style="font-weight:700; font-size:21px; line-height:1.3">[Team Member 1]<br>[Team Member 2]<br>[Team Member 3]</div>
-  <div style="font-size:14.5px; line-height:1.4; border-top:1px solid #B9B4A8; padding-top:6px">Guide: [Guide Name]<br>[Department], [College Name]</div>
+<div style="position:absolute; left:56px; right:56px; top:172px; height:148px; background:var(--ink); color:var(--bone); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center">
+  <h1 class="disp" style="margin:0; font-weight:700; font-size:62px; line-height:1; letter-spacing:-0.03em; white-space:nowrap">CachePilot — <span style="color:var(--org)">AI-Assisted Distributed Caching System</span></h1>
+  <div class="disp" style="font-weight:500; font-size:25px; line-height:1.2">A cache that tunes itself: consistent hashing, replication, write-ahead logging and workload intelligence</div>
+  <div class="mono" style="font-size:17px; letter-spacing:0.04em; color:#D8D4CA"><b style="color:var(--bone)">Aditya Singh · Soham Gorekar</b></div>
 </div>
 
 <!-- ============ BODY GRID ============ -->
@@ -83,36 +84,37 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
 <div style="display:flex; flex-direction:column; gap:22px">
   <div class="sec">
     <div class="sh"><span class="n">01</span><h2>Abstract</h2></div>
-    <p>Modern applications answer millions of reads per second from memory, yet a single cache server is both a capacity ceiling and a single point of failure. We present a <b>distributed in-memory key-value cache written from scratch in Go</b> using only the standard library. Keys are placed on a <b>consistent-hash ring</b> (FNV-1a, 100 virtual nodes per server); every write is made durable in a <b>write-ahead log</b> and copied to a <b>second node</b>. A heartbeat detector removes failed servers within 15 s and the ring re-routes traffic automatically. On a 3-node cluster the system sustains <b>4,159 ops/s at 120 µs mean latency with 99.9% success</b>, and a node failure relocates only the failed node's keys, about half the movement of modulo-N sharding.</p>
+    <p>A single cache server is a capacity ceiling and a single point of failure, and it cannot react to its own workload. We present <b>CachePilot</b>, a <b>distributed in-memory key-value cache written from scratch in Go</b> that speaks the Redis protocol. Keys are placed on a <b>consistent-hash ring</b> (128 virtual nodes per server), every write is logged to a <b>CRC-checked write-ahead log</b> and <b>replicated</b> to a second node, and failed servers are detected by heartbeats within 5 s. An asynchronous <b>intelligence layer</b> detects and forecasts hot keys, copies them to every node, learns access sequences to prefetch data, and drives adaptive eviction and cost-aware autoscaling. On a 3-node cluster CachePilot reached a median of <b>65,490 ops/s</b>, and hot-key replica allocation raised throughput by <b>20.9%</b> while cutting forwarded requests by <b>30.6%</b>, with <b>zero errors in 30 benchmark runs</b>.</p>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">02</span><h2>Problem Statement</h2></div>
-    <p>Caches such as session stores, carts and API responses sit on every hot path. Run on one machine, they <b>lose all data on a crash</b>, <b>cannot grow beyond one server's RAM</b>, and <b>stop the whole application</b> when that server dies. Naive sharding (<code>hash(key) mod N</code>) spreads load but remaps most keys whenever a server joins or leaves, causing a storm of cache misses that falls straight onto the database.</p>
+    <p>Caches such as session stores, carts and API responses sit on every hot path. Run on one machine, they <b>lose data on a crash</b>, <b>cannot grow beyond one server's RAM</b> and <b>stop the application</b> when that server dies. Naive sharding (<code>hash(key) mod N</code>) remaps most keys whenever a server joins or leaves. Static caches also <b>ignore their workload</b>: a few hot keys overload one node, and eviction and capacity are tuned by hand.</p>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">03</span><h2>Objectives</h2></div>
     <ol class="b">
-      <li>Build a thread-safe in-memory store with <b>TTL expiry</b> and <b>LRU eviction</b>.</li>
-      <li>Guarantee durability with a <b>WAL + periodic snapshots</b> and automatic crash recovery.</li>
+      <li>Build a sharded, concurrent store with <b>TTL</b> and <b>LRU / LFU / adaptive eviction</b>.</li>
+      <li>Guarantee durability with a <b>WAL + snapshots</b> and automatic crash recovery.</li>
       <li>Distribute keys with <b>consistent hashing</b> so membership changes move minimal data.</li>
-      <li>Route requests transparently: <b>any node accepts any key</b>.</li>
-      <li>Survive node loss through <b>2× replication, heartbeats and automatic failover</b>.</li>
-      <li>Expose <b>metrics, structured logs and a load-testing tool</b> to measure it all.</li>
+      <li>Route transparently: <b>any node accepts any key</b>, Redis clients work unchanged.</li>
+      <li>Survive node loss through <b>replication, heartbeats and automatic failover</b>.</li>
+      <li>Add an <b>intelligence layer</b> that adapts the cluster to its workload, without slowing requests.</li>
     </ol>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">04</span><h2>Research Gap</h2></div>
-    <p style="font-size:14.5px">Production systems hide these mechanisms behind large codebases. Student-scale caches usually stop at one node. This work brings all of them together in about 4,000 readable lines.</p>
+    <p style="font-size:14.5px">Production systems hide these mechanisms in large codebases, and student caches usually stop at one node. CachePilot combines them, plus measured self-optimisation, in about 8,200 lines of Go (2,500 more for tests).</p>
     <table style="font-size:13.5px">
-      <tr><th>Capability</th><th>Single node</th><th>Mod-N shard</th><th>This work</th></tr>
+      <tr><th>Capability</th><th>Single node</th><th>Mod-N shard</th><th>CachePilot</th></tr>
       <tr><td>Scales past one server</td><td>✕</td><td>✓</td><td class="yes">✓</td></tr>
-      <tr><td>Minimal key movement</td><td>—</td><td>✕ 67%</td><td class="yes">✓ 33%</td></tr>
+      <tr><td>Keys moved on failure</td><td>—</td><td>✕ 66%</td><td class="yes">✓ 35%</td></tr>
       <tr><td>Survives a node crash</td><td>✕</td><td>✕</td><td class="yes">✓ 2× copy</td></tr>
       <tr><td>Durable across restarts</td><td>opt.</td><td>opt.</td><td class="yes">✓ WAL</td></tr>
-      <tr><td>Auto failure detection</td><td>✕</td><td>✕</td><td class="yes">✓ ≤ 15 s</td></tr>
+      <tr><td>Auto failure detection</td><td>✕</td><td>✕</td><td class="yes">✓ ≤ 5 s</td></tr>
+      <tr><td>Relieves hot keys</td><td>✕</td><td>✕</td><td class="yes">✓ auto</td></tr>
       <tr><td>Client needs topology</td><td>—</td><td>yes</td><td class="yes">no</td></tr>
     </table>
   </div>
@@ -128,62 +130,54 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
           <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#141414"/></marker>
           <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF4A1C"/></marker>
         </defs>
-        <!-- node 1 frame -->
         <rect x="178" y="8" width="600" height="544" fill="none" stroke="#141414" stroke-width="2.5" stroke-dasharray="10 6"/>
-        <!-- clients to tcp -->
         <path d="M150 76 L 212 76" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M150 160 C 180 160, 180 90, 212 90" fill="none" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M150 244 C 190 244, 185 104, 212 104" fill="none" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
-        <!-- vertical stack -->
         <path d="M340 120 L340 140" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M340 204 L340 224" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M340 288 L340 308" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M340 372 L340 392" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M340 456 L340 476" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
-        <!-- router -> forwarder -> node2 -->
         <path d="M472 256 L 536 256" stroke="#FF4A1C" stroke-width="2.5" marker-end="url(#ao)"/>
         <path d="M748 256 C 800 256, 800 120, 846 120" fill="none" stroke="#FF4A1C" stroke-width="2.5" marker-end="url(#ao)"/>
-        <!-- storage -> replicator -> node3 -->
         <path d="M472 340 L 536 340" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
         <path d="M748 340 C 800 340, 800 420, 846 420" fill="none" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
-        <!-- heartbeat -->
         <path d="M748 88 L 846 88" stroke="#141414" stroke-width="1.8" stroke-dasharray="5 5" marker-start="url(#ah)" marker-end="url(#ah)"/>
         <path d="M920 196 L 920 340" stroke="#141414" stroke-width="1.8" stroke-dasharray="5 5" marker-start="url(#ah)" marker-end="url(#ah)"/>
-        <!-- failover -> router -->
-        <path d="M536 172 C 500 172, 500 240, 476 244" fill="none" stroke="#141414" stroke-width="1.8" stroke-dasharray="3 4" marker-end="url(#ah)"/>
-        <!-- metrics out -->
+        <path d="M536 172 C 500 172, 500 240, 476 244" fill="none" stroke="#FF4A1C" stroke-width="1.8" stroke-dasharray="3 4" marker-end="url(#ao)"/>
         <path d="M748 508 L 846 508" stroke="#141414" stroke-width="2" marker-end="url(#ah)"/>
       </svg>
 
-      <!-- clients (coords are % of 1000-wide viewBox; container is 1000px wide in practice ≈ centre column) -->
-      <div class="bx side" style="left:0; top:52px; width:150px"><div class="t">nc / telnet</div><div class="d">plain text</div></div>
-      <div class="bx side" style="left:0; top:136px; width:150px"><div class="t">Go · Python</div><div class="d">raw socket</div></div>
-      <div class="bx side" style="left:0; top:220px; width:150px"><div class="t">Benchmark</div><div class="d">N clients</div></div>
+      <div class="bx side" style="left:0; top:52px; width:150px"><div class="t">redis-cli</div><div class="d">any Redis client</div></div>
+      <div class="bx side" style="left:0; top:136px; width:150px"><div class="t">Go client</div><div class="d">cluster-aware</div></div>
+      <div class="bx side" style="left:0; top:220px; width:150px"><div class="t">cpbench · cpctl</div><div class="d">load · admin</div></div>
       <div class="lbl" style="left:0; top:296px; width:160px">Any client can talk to <b>any</b> node.</div>
 
-      <div class="lbl" style="left:196px; top:-2px; font-weight:700; font-size:14px">NODE 1 · :5000</div>
+      <div class="lbl" style="left:196px; top:-2px; font-weight:700; font-size:14px">NODE 1 · client :7001 · cluster :7101</div>
 
-      <div class="bx" style="left:212px; top:58px; width:260px; height:62px"><div class="t">TCP Server</div><div class="d">128 conn slots · 30 s timeout</div></div>
-      <div class="bx" style="left:212px; top:142px; width:260px; height:62px"><div class="t">Parser</div><div class="d">length-prefixed · 8 KB header cap</div></div>
-      <div class="bx" style="left:212px; top:226px; width:260px; height:62px; border-color:var(--org); border-width:2.5px"><div class="t" style="color:var(--org)">Router · Hash Ring</div><div class="d">FNV-1a(key) → owner node</div></div>
-      <div class="bx" style="left:212px; top:310px; width:260px; height:62px"><div class="t">Storage Engine</div><div class="d">hash map + LRU list · RWMutex</div></div>
-      <div class="bx" style="left:212px; top:394px; width:260px; height:62px"><div class="t">Persistence</div><div class="d">WAL fsync · snapshot every 5 min</div></div>
-      <div class="bx side" style="left:212px; top:478px; width:260px; height:58px; background:var(--ink); color:var(--bone); border-color:var(--ink)"><div class="t">DISK</div><div class="d" style="color:#D8D4CA">wal.log · snapshot.json</div></div>
+      <div class="bx" style="left:212px; top:58px; width:260px; height:62px"><div class="t">RESP Server</div><div class="d">TCP · pipelining · 10k clients</div></div>
+      <div class="bx" style="left:212px; top:142px; width:260px; height:62px"><div class="t">RESP2 Parser</div><div class="d">size limits · fuzz-tested</div></div>
+      <div class="bx" style="left:212px; top:226px; width:260px; height:62px; border-color:var(--org); border-width:2.5px"><div class="t" style="color:var(--org)">Router · Hash Ring</div><div class="d">FNV-1a 64 + mix → primary</div></div>
+      <div class="bx" style="left:212px; top:310px; width:260px; height:62px"><div class="t">Storage Engine</div><div class="d">64 shards · LRU / LFU / LRFU</div></div>
+      <div class="bx" style="left:212px; top:394px; width:260px; height:62px"><div class="t">Persistence</div><div class="d">WAL CRC32C · group commit</div></div>
+      <div class="bx side" style="left:212px; top:478px; width:260px; height:58px; background:var(--ink); color:var(--bone); border-color:var(--ink)"><div class="t">DISK</div><div class="d" style="color:#D8D4CA">WAL segments · snapshots</div></div>
 
-      <div class="bx side" style="left:538px; top:58px; width:210px; height:62px"><div class="t">Heartbeat Monitor</div><div class="d">PING every 5 s · 2 s timeout</div></div>
-      <div class="bx side" style="left:538px; top:142px; width:210px; height:62px"><div class="t">Failover</div><div class="d">3 misses → drop from ring</div></div>
-      <div class="bx side" style="left:538px; top:226px; width:210px; height:62px; border-color:var(--org)"><div class="t">Forwarder</div><div class="d">connection pool · 2 retries</div></div>
-      <div class="bx side" style="left:538px; top:310px; width:210px; height:62px"><div class="t">Replicator</div><div class="d">copy to next node clockwise</div></div>
-      <div class="bx side" style="left:538px; top:394px; width:210px; height:62px"><div class="t">Rebalancer</div><div class="d">migrate keys · 10 ms pacing</div></div>
-      <div class="bx side" style="left:538px; top:478px; width:210px; height:58px"><div class="t">Observability</div><div class="d">metrics · JSON logs</div></div>
+      <div class="bx side" style="left:538px; top:58px; width:210px; height:62px"><div class="t">Membership</div><div class="d">heartbeat 500 ms · gossip</div></div>
+      <div class="bx side" style="left:538px; top:142px; width:210px; height:62px; border-color:var(--org)"><div class="t" style="color:var(--org)">Intelligence</div><div class="d">async · 25% sampled</div></div>
+      <div class="bx side" style="left:538px; top:226px; width:210px; height:62px; border-color:var(--org)"><div class="t">Forwarder</div><div class="d">pooled peer connections</div></div>
+      <div class="bx side" style="left:538px; top:310px; width:210px; height:62px"><div class="t">Replicator</div><div class="d">batched · hinted handoff</div></div>
+      <div class="bx side" style="left:538px; top:394px; width:210px; height:62px"><div class="t">Rebalancer</div><div class="d">most-recent keys first</div></div>
+      <div class="bx side" style="left:538px; top:478px; width:210px; height:58px"><div class="t">Observability</div><div class="d">dashboard · metrics</div></div>
 
-      <div class="bx" style="left:848px; top:58px; width:152px; height:138px"><div class="t">NODE 2</div><div class="d">:5001<br>same stack<br>owns its arcs of the ring</div></div>
-      <div class="bx" style="left:848px; top:342px; width:152px; height:138px"><div class="t">NODE 3</div><div class="d">:5002<br>same stack<br>holds replica copies</div></div>
+      <div class="bx" style="left:848px; top:58px; width:152px; height:138px"><div class="t">NODE 2</div><div class="d">same stack<br>owns its arcs of the ring</div></div>
+      <div class="bx" style="left:848px; top:342px; width:152px; height:138px"><div class="t">NODE 3</div><div class="d">same stack<br>holds replica copies</div></div>
       <div class="lbl" style="left:932px; top:256px; width:68px; font-size:12px">heart-<br>beat</div>
       <div class="lbl" style="left:778px; top:154px; color:var(--org); font-weight:700">forward</div>
       <div class="lbl" style="left:780px; top:384px; font-weight:700">replica</div>
-      <div class="lbl" style="left:752px; top:62px">PING/PONG</div>
-      <div class="lbl" style="left:852px; top:497px; font-weight:700">HTTP :8080<br><span style="font-weight:400">/metrics · /health</span></div>
+      <div class="lbl" style="left:752px; top:62px">HB + gossip</div>
+      <div class="lbl" style="left:478px; top:192px; color:var(--org); font-size:11.5px">hot keys</div>
+      <div class="lbl" style="left:852px; top:497px; font-weight:700">HTTP :7201<br><span style="font-weight:400">dashboard · /metrics</span></div>
     </div>
   </div>
 
@@ -195,15 +189,14 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
         <div style="position:absolute; left:58px; top:58px; width:314px; height:314px; border:1.5px dashed var(--grey); border-radius:50%"></div>
         <div style="position:absolute; left:115px; top:170px; width:200px; text-align:center">
           <div class="disp" style="font-weight:700; font-size:24px; line-height:1.05">hash(key)<br>→ home</div>
-          
         </div>
       </div>
       <div class="mono" style="display:flex; gap:16px; font-size:13.5px; justify-content:center">
-        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#141414"></span>node1 :5000</span>
-        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#FF4A1C"></span>node2 :5001</span>
-        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#8F8A7E"></span>node3 :5002</span>
+        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#141414"></span>node1</span>
+        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#FF4A1C"></span>node2</span>
+        <span style="display:flex; align-items:center; gap:6px"><span style="width:12px; height:12px; background:#8F8A7E"></span>node3</span>
       </div>
-      <p class="fig" style="text-align:center">FIG. 2 · All 300 virtual nodes and 6 sample keys, placed by the project's own FNV-1a hash, not drawn by hand. Labels read key → primary · replica.</p>
+      <p class="fig" style="text-align:center">FIG. 2 · All 384 virtual nodes and 6 sample keys, placed by the project's own hash (FNV-1a 64 + avalanche mix), not drawn by hand. Labels read key → primary · replica.</p>
     </div>
 
     <div style="display:flex; flex-direction:column; gap:20px">
@@ -211,30 +204,26 @@ th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-transform
         <div class="sh"><span class="n">07</span><h2>Life of a Write</h2></div>
         <div style="display:flex; flex-direction:column; gap:14px">
           <ol class="b" style="font-size:14.5px">
-            <li>Client sends <code>SET key len [EX ttl]</code> plus the value to <b>any</b> node.</li>
-            <li>Parser validates sizes (key ≤ 4 KB, value ≤ 1 MB).</li>
-            <li>Router hashes the key; the first virtual node clockwise is its <b>owner</b>.</li>
-            <li>Not the owner? It <b>forwards</b> over a pooled TCP link (2 retries, loop-safe).</li>
-            <li>Owner appends JSON to the <b>WAL and fsyncs</b>, then updates memory.</li>
-            <li>LRU list moves the key to the front; TTL deadline is stored.</li>
-            <li>Replicator sends a <b>copy to the next distinct node</b> on the ring.</li>
+            <li>Client sends <code>SET key value [EX s]</code> in RESP to <b>any</b> node.</li>
+            <li>Parser enforces limits (key ≤ 4 KB, value ≤ 8 MB).</li>
+            <li>Router hashes the key: first virtual node clockwise is the <b>primary</b>, the next distinct node the <b>replica</b>.</li>
+            <li>Not the primary? The node <b>forwards</b> it over a pooled cluster connection.</li>
+            <li>Primary stamps a <b>hybrid-logical-clock version</b>, applies it in memory and appends it to the <b>WAL</b> (group commit).</li>
+            <li>Replicator ships it in a <b>batch</b>; in sync mode the reply waits for the ack. A down replica gets a <b>hint</b> for later.</li>
+            <li>The intelligence layer <b>samples</b> the event without blocking.</li>
             <li><code>OK</code> returns through the original node: the client never sees the hop.</li>
           </ol>
-          <div class="mono" style="background:var(--ink); color:var(--bone); font-size:13px; line-height:1.6; padding:12px 14px; white-space:pre">$ nc localhost 5000
-SET user:42 5 EX 60
-alice
-<span style="color:var(--org)">&gt; OK</span>
+          <div class="mono" style="background:var(--ink); color:var(--bone); font-size:13px; line-height:1.6; padding:12px 14px; white-space:pre">$ redis-cli -p 7001
+SET user:42 alice EX 60
+<span style="color:var(--org)">OK</span>
 GET user:42
-<span style="color:var(--org)">&gt; alice</span>
-STATUS
-<span style="color:var(--org)">&gt; NODES:3 ALIVE:3
-  FAILED:0</span>
-STATS
-<span style="color:var(--org)">&gt; KEYS:42 HITS:1250
-  MISSES:50 RATE:96.2%</span></div>
+<span style="color:var(--org)">"alice"</span>
+TTL user:42
+<span style="color:var(--org)">(integer) 60</span>
+DEL user:42
+<span style="color:var(--org)">(integer) 1</span></div>
         </div>
       </div>
-
     </div>
   </div>
     <div class="sec">
@@ -242,11 +231,11 @@ STATS
       <div class="tl">
         <div style="position:absolute; left:0; right:0; top:26px; height:2px; background:var(--ink)"></div>
         <div style="display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:14px">
-          <div class="tl-step o"><span class="tm" style="color:var(--org)">t = 0</span>Node 2 crashes. Its keys still live as <b>replicas</b> on the next node.</div>
-          <div class="tl-step"><span class="tm">5 · 10 · 15 s</span>Heartbeats miss <b>3 times</b> in a row (2 s timeout each).</div>
-          <div class="tl-step o"><span class="tm" style="color:var(--org)">≤ 15 s</span><b>Failover</b> removes node 2 from the ring; its pooled connections close.</div>
-          <div class="tl-step"><span class="tm">then</span>Requests re-route clockwise. The <b>rebalancer</b> migrates keys at 10 ms pacing.</div>
-          <div class="tl-step"><span class="tm">restart</span>Load <b>snapshot</b>, replay newer <b>WAL</b> lines, skip corrupt or expired ones.</div>
+          <div class="tl-step o"><span class="tm" style="color:var(--org)">t = 0</span>Node 2 crashes. Every key it owned still lives as a <b>replica</b> on another node.</div>
+          <div class="tl-step"><span class="tm">2 s</span>No heartbeat: node 2 is <b>suspect</b>. Its keys answer <code>TRYAGAIN</code>.</div>
+          <div class="tl-step o"><span class="tm" style="color:var(--org)">5 s</span>Declared <b>dead</b> and removed from the ring. Replicas become primaries.</div>
+          <div class="tl-step"><span class="tm">then</span>Data is <b>re-replicated</b> to restore 2 copies, most-recently-used keys first.</div>
+          <div class="tl-step"><span class="tm">restart</span>Load <b>snapshot</b>, replay <b>WAL</b> (torn tail cut by CRC), rejoin and receive missed writes and deletes.</div>
         </div>
       </div>
     </div>
@@ -257,49 +246,57 @@ STATS
   <div class="sec">
     <div class="sh"><span class="n">09</span><h2>Results</h2></div>
     <div style="display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px">
-      <div class="stat"><div class="v">4,159</div><div class="cap" style="margin-top:6px">ops / second</div></div>
-      <div class="stat"><div class="v">120<small>µs</small></div><div class="cap" style="margin-top:6px">mean latency</div></div>
-      <div class="stat"><div class="v">99.9<small>%</small></div><div class="cap" style="margin-top:6px">success rate</div></div>
-      <div class="stat" style="background:var(--org); border-color:var(--org)"><div class="v">0</div><div class="cap" style="margin-top:6px">keys moved between survivors</div></div>
+      <div class="stat"><div class="v">65,490</div><div class="cap" style="margin-top:6px">ops/s · 3-node median</div></div>
+      <div class="stat"><div class="v">+20.9<small>%</small></div><div class="cap" style="margin-top:6px">throughput · hot-key AI</div></div>
+      <div class="stat"><div class="v">−30.6<small>%</small></div><div class="cap" style="margin-top:6px">forwarded requests</div></div>
+      <div class="stat" style="background:var(--org); border-color:var(--org)"><div class="v">0</div><div class="cap" style="margin-top:6px">errors in 30 runs</div></div>
     </div>
-    <p class="fig">Load test: 10 concurrent clients · 30 s · 80% GET / 15% SET / 5% DELETE.</p>
+    <p class="fig">cpbench · median of 2 interleaved rounds · all on one machine (loopback) · [test machine]. 65,490: 3 nodes, RF 1, 90% SET.</p>
 
     <div style="display:flex; flex-direction:column; gap:7px; margin-top:6px">
-      <div style="font-weight:700; font-size:15.5px">Keys relocated by a membership change</div>
-      <div class="cap" style="color:var(--soft)">one node fails (3 → 2)</div>
-      <div class="bar-row"><span>Consistent ring</span><div class="bar-track"><div class="bar" style="width:32.5%; background:var(--org)"></div></div><span class="val">32.5%</span></div>
-      <div class="bar-row"><span>Modulo-N</span><div class="bar-track"><div class="bar" style="width:66.6%; background:var(--ink)"></div></div><span class="val">66.6%</span></div>
-      <div class="cap" style="color:var(--soft); margin-top:4px">one node added (3 → 4)</div>
-      <div class="bar-row"><span>Consistent ring</span><div class="bar-track"><div class="bar" style="width:33.9%; background:var(--org)"></div></div><span class="val">33.9%</span></div>
-      <div class="bar-row"><span>Modulo-N</span><div class="bar-track"><div class="bar" style="width:75.1%; background:var(--ink)"></div></div><span class="val">75.1%</span></div>
-      <p class="fig">FIG. 3 · 100,000 keys simulated with the project's hash function. Moved keys come <b>only</b> from the failed node.</p>
+      <div style="font-weight:700; font-size:15.5px">Hot keys, 3 nodes · intelligence off → active</div>
+      <div class="bar-row"><span>off</span><div class="bar-track"><div class="bar" style="width:82.7%; background:var(--ink)"></div></div><span class="val">18,502</span></div>
+      <div class="bar-row"><span>active</span><div class="bar-track"><div class="bar" style="width:100%; background:var(--org)"></div></div><span class="val">22,365</span></div>
+      <p class="fig">FIG. 3 · ops/s. GET p99 fell 14,311 → 11,596 µs; 94,078 hot-key reads were served locally, not forwarded.</p>
     </div>
 
     <div style="display:flex; flex-direction:column; gap:7px; margin-top:6px">
-      <div style="font-weight:700; font-size:15.5px">Load share per node · 100 vnodes</div>
-      <div class="bar-row"><span>node1</span><div class="bar-track"><div class="bar" style="width:65%; background:var(--ink)"></div><div style="position:absolute; left:66.6%; top:-4px; bottom:-4px; width:2px; background:var(--org)"></div></div><span class="val">32.5%</span></div>
-      <div class="bar-row"><span>node2</span><div class="bar-track"><div class="bar" style="width:70.2%; background:var(--ink)"></div><div style="position:absolute; left:66.6%; top:-4px; bottom:-4px; width:2px; background:var(--org)"></div></div><span class="val">35.1%</span></div>
-      <div class="bar-row"><span>node3</span><div class="bar-track"><div class="bar" style="width:65%; background:var(--ink)"></div><div style="position:absolute; left:66.6%; top:-4px; bottom:-4px; width:2px; background:var(--org)"></div></div><span class="val">32.5%</span></div>
-      <p class="fig">FIG. 4 · Orange line = ideal 33.3%. Busiest ÷ quietest node = <b>1.08</b>.</p>
+      <div style="font-weight:700; font-size:15.5px">Intelligence features, measured</div>
+      <table class="mono" style="font-size:12.5px">
+        <tr><th>Experiment</th><th class="r">baseline</th><th class="r">AI</th></tr>
+        <tr><td>Adaptive evict. vs LRU, ops/s</td><td class="r">42,354</td><td class="r yes">55,442</td></tr>
+        <tr><td>… hit ratio (12 MB cache)</td><td class="r">83.4%</td><td class="r">83.7%</td></tr>
+        <tr><td>Prewarming · engine hit ratio</td><td class="r">81.2%</td><td class="r yes">83.6%</td></tr>
+        <tr><td>… prefetch hits / prefetched</td><td class="r">—</td><td class="r">9,398 / 13,269</td></tr>
+      </table>
+      <p class="fig">FIG. 4 · 70.8% of prefetched keys were then read.</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:7px; margin-top:6px">
+      <div style="font-weight:700; font-size:15.5px">Cost of replication · 3 nodes, 90% SET</div>
+      <div class="bar-row"><span>RF 1</span><div class="bar-track"><div class="bar" style="width:100%; background:var(--ink)"></div></div><span class="val">65,490</span></div>
+      <div class="bar-row"><span>RF 2 async</span><div class="bar-track"><div class="bar" style="width:47.4%; background:var(--org)"></div></div><span class="val">31,015</span></div>
+      <div class="bar-row"><span>RF 2 sync</span><div class="bar-track"><div class="bar" style="width:28.7%; background:var(--org)"></div></div><span class="val">18,805</span></div>
+      <p class="fig">FIG. 5 · ops/s. The price of surviving a crash.</p>
     </div>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">10</span><h2>Key Finding</h2></div>
-    <p style="font-size:14.5px">Balance is <b>sensitive to the virtual-node count</b>. FNV-1a over near-identical names (<code>node1#0</code>, <code>node1#1</code>…) clusters on the ring:</p>
+    <p style="font-size:14.5px">When a node fails, only its own keys move: <b>34.6%</b> on the ring vs <b>66.4%</b> with mod-N, and <b>0</b> between survivors. Balance depends on the virtual-node count:</p>
     <table class="mono" style="font-size:13px">
-      <tr><th>vnodes</th><th>1</th><th>10</th><th>50</th><th style="color:var(--org)">100</th><th>200</th></tr>
-      <tr><td>max ÷ min</td><td>2.34</td><td>2.15</td><td>2.64</td><td class="yes">1.08</td><td>1.93</td></tr>
+      <tr><th>vnodes</th><th>1</th><th>10</th><th>50</th><th style="color:var(--org)">128</th><th>256</th></tr>
+      <tr><td>max ÷ min</td><td>7.00</td><td>3.66</td><td>1.25</td><td class="yes">1.11</td><td>1.19</td></tr>
     </table>
-    <p style="font-size:14.5px">The configured 100 vnodes balances well. A stronger mixing hash is the clear next step.</p>
+    <p class="fig">100,000 keys simulated with the project's hash, 3 nodes. Adding a 4th node moves 24.2% (mod-N: 74.9%).</p>
   </div>
+
   <div class="sec">
     <div class="sh"><span class="n">11</span><h2>Testing</h2></div>
     <ul class="b" style="font-size:14.5px">
-      <li><b>Unit tests:</b> protocol parsing, multi-file WAL replay, corrupt-line skipping, WAL rotation.</li>
-      <li><b>Cluster test:</b> SET / GET / DELETE across 3 live nodes, cross-node forwarding.</li>
-      <li><b>Chaos test:</b> kill a node; reads keep succeeding from replicas.</li>
-      <li><b>Load test:</b> built-in benchmark with tunable read/write/delete mix.</li>
+      <li><b>84 tests</b> in 11 packages pass, also with the <b>race detector</b>.</li>
+      <li><b>3 fuzzers</b> found and fixed a WAL decoder bug.</li>
+      <li><b><code>kill -9</code> crash test:</b> node recovers from its WAL.</li>
     </ul>
   </div>
 </div>
@@ -307,41 +304,37 @@ STATS
 <!-- ===== COLUMN D ===== -->
 <div style="display:flex; flex-direction:column; gap:22px">
   <div class="sec">
-    <div class="sh"><span class="n">12</span><h2>Design Parameters</h2></div>
+    <div class="sh"><span class="n">12</span><h2>The Intelligence Layer</h2></div>
+    <ul class="b" style="font-size:14.5px">
+      <li><b>Hot keys:</b> Space-Saving sketch + Holt forecast</li>
+      <li><b>Replicas:</b> hot keys copied to every node</li>
+      <li><b>Prewarming:</b> Markov model of key sequences</li>
+      <li><b>Eviction:</b> LRFU, protects predicted-hot keys</li>
+      <li><b>Autoscaling:</b> forecast-driven, cheapest node first</li>
+    </ul>
+    <p style="font-size:14.5px">Requests only drop a sample into a non-blocking queue; analysis runs once a second, off the hot path.</p>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="n">13</span><h2>Design Parameters</h2></div>
     <table class="mono" style="font-size:13px">
-      <tr><td>Virtual nodes / server</td><td style="text-align:right"><b>100</b></td></tr>
-      <tr><td>Replication factor</td><td style="text-align:right"><b>2</b></td></tr>
-      <tr><td>Heartbeat · timeout</td><td style="text-align:right"><b>5 s · 2 s</b></td></tr>
-      <tr><td>Misses before failover</td><td style="text-align:right"><b>3</b></td></tr>
-      <tr><td>Snapshot interval</td><td style="text-align:right"><b>5 min</b></td></tr>
-      <tr><td>TTL sweep · LRU check</td><td style="text-align:right"><b>30 s · 10 s</b></td></tr>
-      <tr><td>Memory limit</td><td style="text-align:right"><b>512 MB</b></td></tr>
-      <tr><td>Max key · value</td><td style="text-align:right"><b>4 KB · 1 MB</b></td></tr>
-      <tr><td>Concurrent clients / node</td><td style="text-align:right"><b>128</b></td></tr>
-      <tr><td>Forward retries</td><td style="text-align:right"><b>2</b></td></tr>
+      <tr><td>Virtual nodes / server</td><td style="text-align:right"><b>128</b></td></tr>
+      <tr><td>Replication factor · mode</td><td style="text-align:right"><b>2 · sync</b></td></tr>
+      <tr><td>Heartbeat · suspect · dead</td><td style="text-align:right"><b>0.5 · 2 · 5 s</b></td></tr>
+      <tr><td>WAL fsync · snapshot</td><td style="text-align:right"><b>1 s · 5 min</b></td></tr>
+      <tr><td>Max key · value</td><td style="text-align:right"><b>4 KB · 8 MB</b></td></tr>
+      <tr><td>AI sample rate · window</td><td style="text-align:right"><b>25% · 1 s</b></td></tr>
+      <tr><td>Hot-key threshold</td><td style="text-align:right"><b>1,000 ops/s</b></td></tr>
+      <tr><td>Autoscale high · low</td><td style="text-align:right"><b>80% · 30%</b></td></tr>
     </table>
   </div>
 
-
   <div class="sec">
-    <div class="sh"><span class="n">13</span><h2>Tech Stack</h2></div>
+    <div class="sh"><span class="n">14</span><h2>Tech Stack</h2></div>
     <div>
-      <span class="chip f">Go 1.26</span><span class="chip f">0 external deps</span>
-      <span class="chip">net / TCP</span><span class="chip">sync.RWMutex</span><span class="chip">goroutines</span><span class="chip">container/list</span><span class="chip">hash/fnv</span><span class="chip">encoding/json</span><span class="chip">net/http</span><span class="chip">bufio</span>
+      <span class="chip f">Go 1.27</span><span class="chip f">1 external dep (YAML)</span><span class="chip f">RESP2</span>
+      <span class="chip">net / TCP</span><span class="chip">goroutines</span><span class="chip">sync/atomic</span><span class="chip">hash/fnv</span><span class="chip">hash/crc32</span><span class="chip">net/http</span><span class="chip">Prometheus</span>
     </div>
-  </div>
-
-  <div class="sec">
-    <div class="sh"><span class="n">14</span><h2>Command Protocol</h2></div>
-    <table class="mono" style="font-size:13px">
-      <tr><th>Command</th><th>Effect</th></tr>
-      <tr><td><b>SET</b> k len [EX s]</td><td>store value, optional TTL</td></tr>
-      <tr><td><b>GET</b> k</td><td>read from owner / replica</td></tr>
-      <tr><td><b>DELETE</b> k</td><td>remove + log to WAL</td></tr>
-      <tr><td><b>PING</b></td><td>liveness → PONG</td></tr>
-      <tr><td><b>STATUS</b></td><td>nodes alive / failed</td></tr>
-      <tr><td><b>STATS</b></td><td>keys, memory, hit rate</td></tr>
-    </table>
   </div>
 
   <div class="sec">
@@ -349,24 +342,23 @@ STATS
     <ul class="b" style="font-size:14.5px">
       <li>Session &amp; login-token stores</li>
       <li>API and database query caching</li>
-      <li>Shopping carts, rate limiters, leaderboards</li>
-      <li>Teaching distributed systems hands-on</li>
+      <li>Flash sales and viral content (hot keys)</li>
     </ul>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">16</span><h2>Future Scope</h2></div>
     <ul class="b" style="font-size:14.5px">
-      <li>Raft consensus for strongly consistent writes</li>
-      <li>xxHash / Murmur3 for even balance at any vnode count</li>
-      <li>TLS + authentication, Docker / Kubernetes deploy</li>
-      <li>Quorum reads (R + W &gt; N), Pub/Sub, a web dashboard</li>
+      <li>Benchmarks on three physical PCs to measure true scale-out</li>
+      <li>Quorum writes or Raft to rule out split brain</li>
+      <li>TLS + authentication, cloud autoscaling hooks</li>
+      <li>Semantic caching for LLM applications</li>
     </ul>
   </div>
 
   <div class="sec">
     <div class="sh"><span class="n">17</span><h2>Conclusion</h2></div>
-    <p style="font-size:14.5px">Ideas behind large production stores, including consistent hashing, replication, WAL durability and heartbeat failover, fit in about 4k lines of dependency-free Go. The result scales out, survives a dead node and recovers its data after a restart.</p>
+    <p style="font-size:14.5px">Consistent hashing, replication, WAL durability and heartbeat failover give a cache that scales out, survives a dead node and recovers after a restart. Lightweight, explainable models on top let it adapt to its own workload: hot-key replica allocation gave a measured <b>+20.9%</b> throughput on a skewed workload.</p>
   </div>
 </div>
 </div>
@@ -377,41 +369,51 @@ STATS
   <div style="font-size:13px; line-height:1.45; columns:3; column-gap:32px">
     [1] D. Karger et al., “Consistent Hashing and Random Trees,” <i>Proc. ACM STOC</i>, 1997.<br>
     [2] G. DeCandia et al., “Dynamo: Amazon's Highly Available Key-Value Store,” <i>Proc. ACM SOSP</i>, 2007.<br>
-    [3] A. Lakshman, P. Malik, “Cassandra: A Decentralized Structured Storage System,” <i>ACM SIGOPS OSR</i>, 2010.<br>
-    [4] R. Nishtala et al., “Scaling Memcache at Facebook,” <i>Proc. USENIX NSDI</i>, 2013.<br>
-    [5] C. Mohan et al., “ARIES: A Transaction Recovery Method Using Write-Ahead Logging,” <i>ACM TODS</i>, 1992.<br>
-    [6] T. D. Chandra, S. Toueg, “Unreliable Failure Detectors for Reliable Distributed Systems,” <i>J. ACM</i>, 1996.
+    [3] R. Nishtala et al., “Scaling Memcache at Facebook,” <i>Proc. USENIX NSDI</i>, 2013.<br>
+    [4] C. Mohan et al., “ARIES: A Transaction Recovery Method Using Write-Ahead Logging,” <i>ACM TODS</i>, 1992.<br>
+    [5] A. Metwally, D. Agrawal, A. El Abbadi, “Efficient Computation of Frequent and Top-k Elements,” <i>Proc. ICDT</i>, 2005.<br>
+    [6] C. C. Holt, “Forecasting Seasonals and Trends by Exponentially Weighted Moving Averages,” <i>Int. J. Forecasting</i>, 2004.
   </div>
 </div>
 
 </div>
 
 <script>
-// Same FNV-1a 32-bit hash as cluster/hash.go and the same vnode naming as cluster/ring.go ("<id>#<i>", 100 per node).
+// Same hash as internal/ring/ring.go: FNV-1a 64 followed by a 64-bit avalanche mix,
+// same vnode naming ("<id>#<i>") and the default 128 virtual nodes per server.
 (function () {
-  var fnv = function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+  var M = (1n << 64n) - 1n;
+  var hash = function (s) {
+    var h = 0xcbf29ce484222325n;
+    for (var i = 0; i < s.length; i++) { h ^= BigInt(s.charCodeAt(i)); h = (h * 0x100000001b3n) & M; }
+    h ^= h >> 33n; h = (h * 0xff51afd7ed558ccdn) & M;
+    h ^= h >> 33n; h = (h * 0xc4ceb9fe1a85ec53n) & M;
+    h ^= h >> 33n;
+    return h;
+  };
+  var frac = function (h) { return Number(h >> 11n) / 9007199254740992; };
   var colors = { node1: '#141414', node2: '#FF4A1C', node3: '#8F8A7E' };
   var short = { node1: 'n1', node2: 'n2', node3: 'n3' };
   var ring = document.getElementById('ring');
   var C = 215, R = 176;
   var v = [];
-  ['node1', 'node2', 'node3'].forEach(function (n) { for (var i = 0; i < 100; i++) v.push({ h: fnv(n + '#' + i), n: n }); });
-  v.sort(function (a, b) { return a.h - b.h; });
+  ['node1', 'node2', 'node3'].forEach(function (n) { for (var i = 0; i < 128; i++) v.push({ h: hash(n + '#' + i), n: n }); });
+  v.sort(function (a, b) { return a.h < b.h ? -1 : a.h > b.h ? 1 : 0; });
   v.forEach(function (x, i) {
     var t = document.createElement('div');
     t.className = 'tick';
     t.style.left = (C - 1) + 'px'; t.style.top = C + 'px';
     t.style.height = (i % 2 ? 22 : 16) + 'px';
     t.style.background = colors[x.n];
-    t.style.transform = 'rotate(' + (x.h / 4294967296 * 360 + 180).toFixed(3) + 'deg) translateY(' + R + 'px)';
+    t.style.transform = 'rotate(' + (frac(x.h) * 360 + 180).toFixed(3) + 'deg) translateY(' + R + 'px)';
     ring.appendChild(t);
   });
-  ['cart:7731', 'user:42', 'token:x1', 'mykey', 'session:9f', 'tempkey'].forEach(function (name) {
-    var h = fnv(name);
+  ['cart:7731', 'user:42', 'token:x1', 'product:42', 'session:9f', 'order:118'].forEach(function (name) {
+    var h = hash(name);
     var i = v.findIndex(function (x) { return x.h >= h; }); if (i < 0) i = 0;
     var p = v[i].n, j = i; while (v[j % v.length].n === p) j++;
     var r = v[j % v.length].n;
-    var a = h / 4294967296 * Math.PI * 2;
+    var a = frac(h) * Math.PI * 2;
     var d = document.createElement('div');
     d.className = 'dot'; d.style.background = colors[p];
     d.style.left = (C + 157 * Math.sin(a)) + 'px'; d.style.top = (C - 157 * Math.cos(a)) + 'px';

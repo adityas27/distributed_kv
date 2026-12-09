@@ -1,7 +1,7 @@
 package observability
 
 import (
-	_ "embed"
+	"embed"
 	"log/slog"
 	"os"
 	"strings"
@@ -12,6 +12,13 @@ import (
 //
 //go:embed dashboard.html
 var DashboardHTML []byte
+
+// Fonts holds the dashboard's typefaces (Inter, JetBrains Mono, Space
+// Grotesk; all SIL Open Font License), served under /fonts/ so the
+// dashboard renders identically without internet access.
+//
+//go:embed fonts/*.ttf
+var Fonts embed.FS
 
 // NewLogger builds a slog logger from level ("debug|info|warn|error") and
 // format ("text|json").

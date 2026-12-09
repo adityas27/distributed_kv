@@ -3,188 +3,379 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CachePilot — Cluster Dashboard</title>
+<title>CachePilot — Live Cluster</title>
 <style>
+  @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('/fonts/Inter-400.ttf') format('truetype'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('/fonts/Inter-600.ttf') format('truetype'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url('/fonts/Inter-700.ttf') format('truetype'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('/fonts/JetBrainsMono-400.ttf') format('truetype'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 700; font-display: swap; src: url('/fonts/JetBrainsMono-700.ttf') format('truetype'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 500; font-display: swap; src: url('/fonts/SpaceGrotesk-500.ttf') format('truetype'); }
+  @font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url('/fonts/SpaceGrotesk-700.ttf') format('truetype'); }
+
+  /* The poster's palette, inverted: ink becomes the page, bone becomes the text. */
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5f6b7a; --line: #e3e6ea;
-    --ok: #1a7f37; --warn: #b26b00; --bad: #c62828; --accent: #2f5bd3; --accent2: #7a3fd1; --chip: #eef1f5;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1216; --panel: #171b21; --ink: #e6e9ee; --muted: #94a0b0; --line: #262c35;
-      --ok: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #6e9bff; --accent2: #b48cff; --chip: #1f252e; }
+    --page: #121211; --bone: #EFECE4; --org: #FF4A1C; --grey: #8F8A7E; --soft: #B9B4A8;
+    --card: #1C1B19; --track: #2A2926; --line: #3A3833; --ok: #EFECE4; --warn: #FFB020; --bad: #FF4A1C;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
-  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
-  header .meta { color: var(--muted); font-size: 13px; }
-  header .live { margin-left: auto; font-size: 12px; color: var(--muted); }
-  main { padding: 20px 24px 40px; display: grid; gap: 20px; }
-  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .kpi .l { color: var(--muted); font-size: 12px; }
-  .node .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .node .name { font-weight: 650; font-size: 15px; }
-  .chip { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); }
-  .chip.alive { color: var(--ok); } .chip.suspect { color: var(--warn); } .chip.dead, .chip.left { color: var(--bad); }
-  .chip.leader { color: var(--accent2); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--muted); }
-  .dot.alive { background: var(--ok); } .dot.suspect { background: var(--warn); } .dot.dead, .dot.left { background: var(--bad); }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; }
-  .grid2 span:nth-child(odd) { color: var(--muted); }
-  .grid2 span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar { height: 6px; background: var(--chip); border-radius: 4px; overflow: hidden; margin: 8px 0 2px; }
-  .bar > div { height: 100%; background: var(--accent); }
-  canvas { width: 100%; height: 42px; display: block; margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
-  td { padding: 5px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: top; }
-  td.num { text-align: right; }
-  .muted { color: var(--muted); }
-  .kind { font-weight: 600; }
-  .kind.scale-out, .kind.hot-key { color: var(--accent); } .kind.hot-key-predicted { color: var(--accent2); }
-  .kind.scale-in, .kind.hot-key-cooled { color: var(--muted); }
-  .scroll { max-height: 320px; overflow: auto; }
-  .ringbar { display: flex; height: 14px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
-  .ringbar div { height: 100%; }
-  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .err { color: var(--bad); }
+  html, body { margin: 0; background: var(--page); color: var(--bone); }
+  body { font: 15px/1.5 Inter, system-ui, sans-serif; min-height: 100vh; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .disp { font-family: 'Space Grotesk', Inter, sans-serif; }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 22px 40px 48px; }
+
+  /* top strip + headline, as on the poster */
+  .strip { display: flex; justify-content: space-between; align-items: center; gap: 20px; font: 13px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; padding-bottom: 10px; border-bottom: 2px solid var(--bone); }
+  .strip b { font-weight: 700; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--org); animation: pulse 1s ease-out infinite; }
+  .pulse.off { background: var(--grey); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,74,28,.7); } 100% { box-shadow: 0 0 0 9px rgba(255,74,28,0); } }
+  h1 { margin: 18px 0 4px; font: 700 64px/0.95 'Space Grotesk', sans-serif; letter-spacing: -0.04em; }
+  h1 span { color: var(--org); }
+  .sub { font: 500 20px/1.3 'Space Grotesk', sans-serif; color: var(--soft); letter-spacing: -0.01em; }
+
+  /* layout */
+  .grid { display: grid; gap: 28px 40px; margin-top: 26px;
+    grid-template-columns: 430px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "ov ov ov" "ring nodes nodes" "scale hot dec" "events hot dec"; align-items: start; }
+  @media (max-width: 1250px) { .grid { grid-template-columns: 1fr; grid-template-areas: "ov" "ring" "nodes" "hot" "scale" "dec" "events"; } }
+  .sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .sh { display: flex; align-items: baseline; gap: 12px; border-top: 2px solid var(--bone); padding-top: 9px; }
+  .sh .n { font: 700 14px 'JetBrains Mono', monospace; color: var(--org); }
+  .sh h2 { margin: 0; font: 700 26px/1.1 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+  .sh .aside { margin-left: auto; font: 12px 'JetBrains Mono', monospace; color: var(--grey); letter-spacing: .02em; text-align: right; }
+  .fig { font: 12.5px 'JetBrains Mono', monospace; color: var(--grey); letter-spacing: .02em; }
+  .cap { font: 12px 'JetBrains Mono', monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+
+  /* stat tiles */
+  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1250px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { border: 2px solid var(--bone); padding: 12px 14px 10px; min-width: 0; transition: background .3s, border-color .3s; }
+  .stat .v { font: 700 44px/1 'Space Grotesk', sans-serif; letter-spacing: -0.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .v small { font-size: 22px; letter-spacing: 0; color: var(--soft); }
+  .stat .cap { margin-top: 8px; }
+  .stat.hot { background: var(--org); border-color: var(--org); color: #141414; }
+  .stat.hot .cap, .stat.hot .v small { color: #141414; }
+
+  /* ring */
+  #ring { width: 100%; max-width: 430px; aspect-ratio: 1; display: block; }
+  .bar-row { display: grid; grid-template-columns: 74px 1fr 62px; align-items: center; gap: 10px; font: 13px 'JetBrains Mono', monospace; }
+  .bar-track { height: 20px; background: var(--track); position: relative; }
+  .bar { height: 100%; transition: width .5s; }
+  .ideal { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--org); }
+  .val { font: 700 13.5px 'JetBrains Mono', monospace; text-align: right; }
+  .key { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 12px; height: 12px; display: inline-block; flex: none; }
+
+  /* node boxes, like the architecture figure */
+  .nodes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .bx { border: 2px solid var(--bone); background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; transition: border-color .3s, opacity .3s; }
+  .bx.leader { border-color: var(--org); }
+  .bx.suspect { border-color: var(--warn); border-style: dashed; }
+  .bx.dead, .bx.left { border-color: var(--grey); border-style: dashed; opacity: .55; }
+  .bx.standby { background: transparent; border-style: dashed; }
+  .bx .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bx .name { font: 700 18px 'JetBrains Mono', monospace; }
+  .bx .addr { font: 12px 'JetBrains Mono', monospace; color: var(--grey); }
+  .chip { display: inline-block; border: 1.5px solid var(--bone); padding: 1px 7px; font: 11.5px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .04em; }
+  .chip.f { background: var(--bone); color: #141414; }
+  .chip.o { background: var(--org); border-color: var(--org); color: #141414; font-weight: 700; }
+  .chip.suspect { color: var(--warn); border-color: var(--warn); }
+  .chip.dead, .chip.left { color: var(--org); border-color: var(--org); }
+  .kv { width: 100%; border-collapse: collapse; font: 12.5px 'JetBrains Mono', monospace; }
+  .kv td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .kv td:first-child { color: var(--soft); }
+  .kv td:last-child { text-align: right; font-weight: 700; }
+  .mem { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font: 12px 'JetBrains Mono', monospace; color: var(--soft); }
+  .mem .bar-track { grid-column: 1 / -1; height: 8px; }
+  canvas.spark { width: 100%; height: 46px; display: block; }
+
+  /* tables, like the poster's */
+  table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.t th { text-align: left; font: 12px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .04em; padding: 5px 6px; border-bottom: 2px solid var(--bone); color: var(--soft); }
+  table.t td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.t .r { text-align: right; font-family: 'JetBrains Mono', monospace; }
+  table.t .m { font-family: 'JetBrains Mono', monospace; }
+  .muted { color: var(--grey); }
+  .yes { color: var(--org); font-weight: 700; }
+  .scroll { max-height: 430px; overflow: auto; scrollbar-color: var(--line) transparent; }
+  .kind { font: 700 12.5px 'JetBrains Mono', monospace; white-space: nowrap; }
+  .kind.hot-key, .kind.scale-out, .kind.hot-key-predicted { color: var(--org); }
+  .kind.scale-in, .kind.hot-key-cooled { color: var(--soft); }
+  .params { width: 100%; border-collapse: collapse; font: 13px 'JetBrains Mono', monospace; }
+  .params td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .params td:last-child { text-align: right; font-weight: 700; }
+  .rec { font: 700 30px/1 'Space Grotesk', sans-serif; letter-spacing: -0.02em; text-transform: uppercase; }
+  .rec.act { color: var(--org); }
+
+  /* membership timeline */
+  .tl { display: flex; flex-direction: column; }
+  .tl-step { position: relative; padding: 0 0 12px 22px; font-size: 13.5px; line-height: 1.38; border-left: 2px solid var(--line); margin-left: 5px; }
+  .tl-step:last-child { border-left-color: transparent; }
+  .tl-step::before { content: ""; position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--bone); }
+  .tl-step.o::before { background: var(--org); }
+  .tl-step .tm { font: 700 12.5px 'JetBrains Mono', monospace; color: var(--soft); margin-right: 8px; }
+  .err { color: var(--org); font-weight: 700; }
 </style>
 </head>
 <body>
-<header>
-  <h1>CachePilot</h1>
-  <span class="meta" id="meta">connecting…</span>
-  <span class="live" id="live"></span>
-</header>
-<main>
-  <section class="kpis" id="kpis"></section>
-  <section class="panel">
-    <h2>Hash ring ownership (primary share of keyspace)</h2>
-    <div class="ringbar" id="ringbar"></div>
-    <div class="legend" id="ringlegend"></div>
-  </section>
-  <section class="row" id="nodes"></section>
-  <section class="row">
-    <div class="panel">
-      <h2>Hot keys (cluster-wide)</h2>
-      <table><thead><tr><th>Key</th><th class="num">ops/s</th><th class="num">forecast</th><th>status</th></tr></thead><tbody id="hot"></tbody></table>
-    </div>
-    <div class="panel">
-      <h2>Autoscaling &amp; cost (leader view)</h2>
-      <div class="grid2" id="scale"></div>
-    </div>
-  </section>
-  <section class="row">
-    <div class="panel">
-      <h2>Intelligence decisions</h2>
-      <div class="scroll"><table><thead><tr><th>Time</th><th>Decision</th><th>Subject</th><th>Detail</th></tr></thead><tbody id="decisions"></tbody></table></div>
-    </div>
-    <div class="panel">
-      <h2>Membership events</h2>
-      <div class="scroll"><table><thead><tr><th>Time</th><th>Node</th><th>Change</th></tr></thead><tbody id="events"></tbody></table></div>
-    </div>
-  </section>
-</main>
+<div class="wrap">
+  <div class="strip">
+    <span><b>CachePilot</b> · AI-Assisted Distributed Caching System · Live Cluster</span>
+    <span class="live"><span class="pulse off" id="pulse"></span><span id="live">connecting…</span></span>
+  </div>
+  <h1>CachePilot. <span>Live cluster.</span></h1>
+  <div class="sub" id="meta">connecting to node…</div>
+
+  <div class="grid">
+    <section class="sec" style="grid-area:ov">
+      <div class="sh"><span class="n">01</span><h2>Overview</h2><span class="aside" id="ovaside"></span></div>
+      <div class="stats" id="kpis"></div>
+    </section>
+
+    <section class="sec" style="grid-area:ring">
+      <div class="sh"><span class="n">02</span><h2>Hash Ring</h2><span class="aside" id="ringaside"></span></div>
+      <svg id="ring" viewBox="0 0 430 430" aria-label="consistent hash ring"></svg>
+      <div class="cap">Primary share of the keyspace</div>
+      <div id="own" style="display:flex; flex-direction:column; gap:7px"></div>
+      <p class="fig" id="ringfig" style="margin:0"></p>
+    </section>
+
+    <section class="sec" style="grid-area:nodes">
+      <div class="sh"><span class="n">03</span><h2>Nodes</h2><span class="aside">ops/s over the last 60 s</span></div>
+      <div class="nodes" id="nodes"></div>
+    </section>
+
+    <section class="sec" style="grid-area:scale">
+      <div class="sh"><span class="n">05</span><h2>Autoscaling &amp; Cost</h2><span class="aside">leader view</span></div>
+      <div id="scale"></div>
+    </section>
+
+    <section class="sec" style="grid-area:hot">
+      <div class="sh"><span class="n">04</span><h2>Hot Keys</h2><span class="aside">cluster-wide · Space-Saving + Holt</span></div>
+      <table class="t"><thead><tr><th>Key</th><th class="r">ops/s</th><th class="r">forecast</th><th>status</th></tr></thead><tbody id="hot"></tbody></table>
+      <div id="intel"></div>
+    </section>
+
+    <section class="sec" style="grid-area:dec">
+      <div class="sh"><span class="n">06</span><h2>Intelligence Decisions</h2></div>
+      <div class="scroll"><table class="t"><thead><tr><th>Time</th><th>Decision</th><th>Subject</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    </section>
+
+    <section class="sec" style="grid-area:events">
+      <div class="sh"><span class="n">07</span><h2>Membership</h2></div>
+      <div class="scroll" style="max-height:300px"><div class="tl" id="events"></div></div>
+    </section>
+  </div>
+</div>
+
 <script>
-const palette = ["#2f5bd3","#1a7f37","#b26b00","#7a3fd1","#c62828","#00838f","#6d4c41","#ad1457"];
+// Node colours follow the poster: bone, orange, grey, then tints.
+const palette = ["#EFECE4", "#FF4A1C", "#8F8A7E", "#FFB49E", "#C9C3B5", "#A3381C", "#5E5A52", "#FFD9CC"];
 const history = {};
 const colorOf = (() => { const m = {}; let i = 0; return id => m[id] || (m[id] = palette[i++ % palette.length]); })();
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmt = n => n == null ? "–" : n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e4 ? (n/1e3).toFixed(1)+"k" : (Math.round(n*10)/10).toString();
+const fmt = n => n == null || !isFinite(n) ? "–" : n < 1e-6 ? "0" : n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e4 ? (n/1e3).toFixed(1)+"k" : n >= 100 ? Math.round(n).toLocaleString("en-US") : (Math.round(n*10)/10).toString();
+const big = n => n == null || !isFinite(n) || n < 1e-6 ? "0" : Math.round(n).toLocaleString("en-US");
 const bytes = b => b >= 1<<30 ? (b/(1<<30)).toFixed(2)+" GiB" : b >= 1<<20 ? (b/(1<<20)).toFixed(1)+" MiB" : b >= 1024 ? (b/1024).toFixed(0)+" KiB" : b+" B";
 const pct = x => (x*100).toFixed(1)+"%";
-const t = s => new Date(s).toLocaleTimeString();
+const t = s => new Date(s).toLocaleTimeString([], {hour12: false});
+const $ = id => document.getElementById(id);
+
+// ---- the ring: same hash as internal/ring (FNV-1a 64 + avalanche mix) ----
+const M64 = (1n << 64n) - 1n;
+function hash(s) {
+  let h = 0xcbf29ce484222325n;
+  for (const b of new TextEncoder().encode(s)) { h ^= BigInt(b); h = (h * 0x100000001b3n) & M64; }
+  h ^= h >> 33n; h = (h * 0xff51afd7ed558ccdn) & M64;
+  h ^= h >> 33n; h = (h * 0xc4ceb9fe1a85ec53n) & M64;
+  h ^= h >> 33n;
+  return h;
+}
+const frac = h => Number(h >> 11n) / 9007199254740992;
+let ringCache = { sig: "", points: [] };
+function ringPoints(nodes, vnodes) {
+  const sig = nodes.join(",") + "/" + vnodes;
+  if (ringCache.sig !== sig) {
+    const pts = [];
+    nodes.forEach(n => { for (let i = 0; i < vnodes; i++) pts.push({ h: hash(n + "#" + i), n }); });
+    pts.sort((a, b) => a.h < b.h ? -1 : a.h > b.h ? 1 : 0);
+    ringCache = { sig, points: pts };
+  }
+  return ringCache.points;
+}
+function owners(points, key, n) {
+  if (!points.length) return [];
+  const h = hash(key);
+  let i = points.findIndex(p => p.h >= h); if (i < 0) i = 0;
+  const out = [];
+  for (let s = 0; s < points.length && out.length < n; s++) { const id = points[(i + s) % points.length].n; if (!out.includes(id)) out.push(id); }
+  return out;
+}
+function drawRing(nodes, vnodes, hot) {
+  const C = 215, R = 176, pts = ringPoints(nodes, vnodes);
+  const pos = (f, r) => [C + r * Math.sin(f * 2 * Math.PI), C - r * Math.cos(f * 2 * Math.PI)];
+  let s = `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#EFECE4" stroke-width="1.5"/>
+           <circle cx="${C}" cy="${C}" r="${R - 18}" fill="none" stroke="#8F8A7E" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+  pts.forEach((p, i) => {
+    const f = frac(p.h), [x1, y1] = pos(f, R), [x2, y2] = pos(f, R + (i % 2 ? 22 : 16));
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colorOf(p.n)}" stroke-width="2"/>`;
+  });
+  s += `<text x="${C}" y="${C - 6}" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="24" fill="#EFECE4">hash(key)</text>
+        <text x="${C}" y="${C + 22}" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="24" fill="#EFECE4">→ home</text>`;
+  const placed = [[C, C - 8], [C, C + 20]]; // keep hot-key labels off each other and off the centre text
+  (hot || []).slice(0, 6).forEach(h => {
+    const f = frac(hash(h.key)), own = owners(pts, h.key, 2);
+    const [dx, dy] = pos(f, R - 18);
+    let [lx, ly] = pos(f, R - 84);
+    for (const r of [84, 122, 156, 56]) {
+      [lx, ly] = pos(f, R - r);
+      if (!placed.some(([px, py]) => Math.abs(px - lx) < 110 && Math.abs(py - ly) < 36)) break;
+    }
+    while (placed.some(([px, py]) => Math.abs(px - lx) < 110 && Math.abs(py - ly) < 36)) ly += 36;
+    placed.push([lx, ly]);
+    s += `<circle cx="${dx}" cy="${dy}" r="7" fill="#FF4A1C" stroke="#121211" stroke-width="3"><animate attributeName="r" values="6;9;6" dur="1.2s" repeatCount="indefinite"/></circle>
+          <text x="${lx}" y="${ly - 3}" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="13" fill="#EFECE4">${esc(h.key)}</text>
+          <text x="${lx}" y="${ly + 13}" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#B9B4A8">${esc(own.join(" · "))}</text>`;
+  });
+  $("ring").innerHTML = s;
+}
 
 function spark(canvas, data, color) {
   const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w*dpr; canvas.height = h*dpr;
-  const c = canvas.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0,0,w,h);
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const c = canvas.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
+  c.fillStyle = "#2A2926"; c.fillRect(0, h - 1, w, 1);
   if (data.length < 2) return;
-  const max = Math.max(1, ...data);
-  c.strokeStyle = color; c.lineWidth = 1.5; c.beginPath();
-  data.forEach((v, i) => { const x = i/(60-1)*w, y = h - 2 - (v/max)*(h-6); i ? c.lineTo(x,y) : c.moveTo(x,y); });
-  c.stroke();
+  const max = Math.max(1, ...data), X = i => i / 59 * w, Y = v => h - 2 - (v / max) * (h - 8);
+  c.beginPath(); data.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+  c.lineTo(X(data.length - 1), h); c.lineTo(0, h); c.closePath();
+  c.fillStyle = color === "#FF4A1C" ? "rgba(255,74,28,.18)" : "rgba(239,236,228,.12)"; c.fill();
+  c.beginPath(); data.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+  c.strokeStyle = color; c.lineWidth = 2; c.stroke();
 }
 
+let topo = { vnodes: 128, replication_factor: 2 }, topoAt = 0;
 async function tick() {
   let ov;
   try {
-    const r = await fetch("/api/overview", {cache: "no-store"});
+    const r = await fetch("/api/overview", { cache: "no-store" });
     ov = await r.json();
+    if (Date.now() - topoAt > 10000) { topo = await (await fetch("/api/topology", { cache: "no-store" })).json(); topoAt = Date.now(); }
   } catch (e) {
-    document.getElementById("live").innerHTML = '<span class="err">node unreachable</span>';
+    $("live").innerHTML = '<span class="err">node unreachable</span>'; $("pulse").className = "pulse off";
     return;
   }
-  const cl = ov.cluster, nodes = ov.nodes || [], intel = ov.intelligence || {};
-  document.getElementById("meta").textContent =
-    `viewing via ${cl.self} · leader ${cl.leader} · ring [${cl.ring.join(", ")}]`;
-  document.getElementById("live").textContent = "updated " + new Date().toLocaleTimeString();
+  const cl = ov.cluster, nodes = ov.nodes || [], intel = ov.intelligence || {}, hot = intel.hot || [];
+  cl.members.map(m => m.id).sort().forEach(colorOf); // stable colours: node1 bone, node2 orange, node3 grey…
+  $("pulse").className = "pulse";
+  $("live").textContent = "live · " + t(Date.now());
+  $("meta").innerHTML = `Viewing via <b>${esc(cl.self)}</b> · leader <b style="color:var(--org)">${esc(cl.leader)}</b> · ring [${cl.ring.map(esc).join(", ")}] · RF ${topo.replication_factor} · ${topo.vnodes} vnodes / node`;
 
+  // 01 overview
   const tot = k => nodes.reduce((a, n) => a + (n.load?.[k] || 0), 0);
   const keys = nodes.reduce((a, n) => a + (n.engine?.keys || 0), 0);
-  const hits = nodes.reduce((a, n) => a + n.engine.hits, 0), miss = nodes.reduce((a, n) => a + n.engine.misses, 0);
+  const hits = nodes.reduce((a, n) => a + (n.engine?.hits || 0), 0), miss = nodes.reduce((a, n) => a + (n.engine?.misses || 0), 0);
+  const fwd = nodes.reduce((a, n) => a + (n.counters?.forwarded || 0), 0), local = nodes.reduce((a, n) => a + (n.counters?.hot_local_reads || 0), 0);
   const alive = cl.members.filter(m => m.state === "alive").length;
   const kpis = [
-    ["Nodes alive", `${alive} / ${cl.members.length}`], ["Cluster ops/s", fmt(tot("ops"))],
-    ["Keys (incl. replicas)", fmt(keys)], ["Hit ratio", hits+miss ? pct(hits/(hits+miss)) : "–"],
-    ["Hot keys", (intel.hot || []).length], ["Intelligence", intel.mode || "off"],
+    [`${alive}<small> / ${cl.members.length}</small>`, "nodes alive", alive < cl.members.length],
+    [big(tot("ops")), "cluster ops / s", false],
+    [fmt(keys), "keys incl. replicas", false],
+    [hits + miss ? (hits / (hits + miss) * 100).toFixed(1) + "<small>%</small>" : "–", "hit ratio", false],
+    [String(hot.length), "hot keys now", hot.length > 0],
+    [fmt(local), "hot reads served locally", false],
   ];
-  document.getElementById("kpis").innerHTML = kpis.map(([l, v]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+  $("kpis").innerHTML = kpis.map(([v, l, o]) => `<div class="stat${o ? " hot" : ""}"><div class="v">${v}</div><div class="cap">${esc(l)}</div></div>`).join("");
+  $("ovaside").textContent = `intelligence ${intel.mode || "off"} · ${fmt(fwd)} forwarded`;
 
-  const own = cl.ownership || {};
-  document.getElementById("ringbar").innerHTML = Object.entries(own).map(([id, f]) => `<div title="${esc(id)} ${pct(f)}" style="width:${f*100}%;background:${colorOf(id)}"></div>`).join("");
-  document.getElementById("ringlegend").innerHTML = Object.entries(own).map(([id, f]) => `<span><span class="dot" style="background:${colorOf(id)}"></span> ${esc(id)} ${pct(f)}</span>`).join("");
+  // 02 ring
+  drawRing(cl.ring, topo.vnodes || 128, hot);
+  const own = cl.ownership || {}, ideal = cl.ring.length ? 1 / cl.ring.length : 0;
+  const shares = Object.values(own), maxS = Math.max(...shares, 0), minS = Math.min(...shares, 1);
+  $("own").innerHTML = Object.entries(own).map(([id, f]) =>
+    `<div class="bar-row"><span class="key"><span class="sw" style="background:${colorOf(id)}"></span>${esc(id)}</span>
+      <div class="bar-track"><div class="bar" style="width:${Math.min(100, f / (2 * ideal || 1) * 100)}%; background:${colorOf(id)}"></div><div class="ideal" style="left:50%"></div></div>
+      <span class="val">${pct(f)}</span></div>`).join("");
+  $("ringfig").textContent = `Orange line = ideal ${pct(ideal)}. Busiest ÷ quietest = ${minS > 0 ? (maxS / minS).toFixed(2) : "–"}. Orange dots = hot keys → primary · replica.`;
+  $("ringaside").textContent = `${cl.ring.length * (topo.vnodes || 128)} virtual nodes`;
 
+  // 03 nodes
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  document.getElementById("nodes").innerHTML = cl.members.map(m => {
-    const n = byId[m.id];
-    const h = history[m.id] = (history[m.id] || []);
+  $("nodes").innerHTML = cl.members.map(m => {
+    const n = byId[m.id], h = history[m.id] = (history[m.id] || []);
     if (n) { h.push(n.load.ops || 0); if (h.length > 60) h.shift(); }
-    const leader = m.id === cl.leader ? '<span class="chip leader">leader</span>' : "";
-    if (!n) return `<div class="panel node"><div class="top"><span class="dot ${m.state}"></span><span class="name">${esc(m.id)}</span><span class="chip ${m.state}">${m.state}</span><span class="chip">${m.role}</span>${leader}</div><div class="muted">${esc(m.client)} — no data</div></div>`;
+    const leader = m.id === cl.leader, role = n ? n.role : m.role;
+    const chips = `<span class="chip ${m.state === "alive" ? "f" : m.state}">${esc(m.state)}</span><span class="chip">${esc(role)}</span>${leader ? '<span class="chip o">leader</span>' : ""}`;
+    const cls = `bx ${m.state} ${role === "standby" ? "standby" : ""} ${leader ? "leader" : ""}`;
+    const head = `<div class="top"><span class="sw" style="background:${colorOf(m.id)}"></span><span class="name">${esc(m.id)}</span>${chips}</div>`;
+    if (!n) return `<div class="${cls}">${head}<div class="addr">${esc(m.client)} — no data</div></div>`;
     const memf = n.engine.memory_max ? n.engine.memory_used / n.engine.memory_max : 0;
-    return `<div class="panel node">
-      <div class="top"><span class="dot ${m.state}"></span><span class="name">${esc(m.id)}</span><span class="chip ${m.state}">${m.state}</span><span class="chip">${esc(n.role)}</span>${leader}</div>
-      <div class="muted" style="font-size:12px">${esc(n.host)} · ${esc(n.addrs.client)} · up ${esc(n.uptime)}</div>
-      <div class="grid2" style="margin-top:8px">
-        <span>ops/s</span><span>${fmt(n.load.ops)}</span>
-        <span>keys</span><span>${fmt(n.engine.keys)}</span>
-        <span>hit ratio</span><span>${pct(n.engine.hit_ratio)}</span>
-        <span>GET p50 / p99</span><span>${fmt(n.latency.get.p50_us)} / ${fmt(n.latency.get.p99_us)} µs</span>
-        <span>forwarded / hot-local</span><span>${fmt(n.counters.forwarded)} / ${fmt(n.counters.hot_local_reads)}</span>
-        <span>replicated / hints</span><span>${fmt(n.replication.sent)} / ${n.replication.hints_pending}</span>
-        <span>CPU / goroutines</span><span>${fmt(n.load.cpu)}% / ${n.load.goroutines}</span>
-        <span>evictions</span><span>${fmt(n.engine.evictions)}</span>
-      </div>
-      <div class="bar" title="memory"><div style="width:${Math.min(100, memf*100)}%"></div></div>
-      <div class="muted" style="font-size:12px">memory ${bytes(n.engine.memory_used)} / ${bytes(n.engine.memory_max)} · ${esc(n.engine.eviction_policy)}</div>
-      <canvas data-id="${esc(m.id)}"></canvas>
+    return `<div class="${cls}">${head}
+      <div class="addr">${esc(n.host)} · ${esc(n.addrs.client)} · up ${esc(n.uptime)}</div>
+      <table class="kv">
+        <tr><td>ops/s</td><td>${big(n.load.ops)}</td></tr>
+        <tr><td>keys</td><td>${big(n.engine.keys)}</td></tr>
+        <tr><td>hit ratio</td><td>${pct(n.engine.hit_ratio)}</td></tr>
+        <tr><td>GET p50 / p99</td><td>${fmt(n.latency.get.p50_us)} / ${fmt(n.latency.get.p99_us)} µs</td></tr>
+        <tr><td>forwarded / hot-local</td><td>${fmt(n.counters.forwarded)} / <span class="${n.counters.hot_local_reads ? "yes" : ""}">${fmt(n.counters.hot_local_reads)}</span></td></tr>
+        <tr><td>replicated / hints</td><td>${fmt(n.replication.sent)} / ${n.replication.hints_pending}</td></tr>
+        <tr><td>CPU / goroutines</td><td>${fmt(n.load.cpu)}% / ${n.load.goroutines}</td></tr>
+        <tr><td>WAL · evictions</td><td>${esc(n.config?.fsync || "–")} · ${fmt(n.engine.evictions)}</td></tr>
+      </table>
+      <div class="mem"><span>memory ${bytes(n.engine.memory_used)} / ${bytes(n.engine.memory_max)}</span><span>${esc(n.engine.eviction_policy)}</span>
+        <div class="bar-track"><div class="bar" style="width:${Math.min(100, memf * 100)}%; background:var(--bone)"></div></div></div>
+      <canvas class="spark" data-id="${esc(m.id)}"></canvas>
     </div>`;
   }).join("");
-  document.querySelectorAll("canvas[data-id]").forEach(c => spark(c, history[c.dataset.id] || [], colorOf(c.dataset.id)));
+  document.querySelectorAll("canvas[data-id]").forEach(c => spark(c, history[c.dataset.id] || [], c.dataset.id === cl.leader ? "#FF4A1C" : "#EFECE4"));
 
-  document.getElementById("hot").innerHTML = (intel.hot || []).map(h =>
-    `<tr><td>${esc(h.key)}</td><td class="num">${fmt(h.rate)}</td><td class="num">${fmt(h.forecast)}</td><td>${h.predicted ? "predicted" : "hot"}</td></tr>`).join("")
-    || `<tr><td colspan="4" class="muted">${intel.mode === "off" ? "intelligence disabled" : "no hot keys"}</td></tr>`;
+  // 04 hot keys
+  $("hot").innerHTML = hot.map(h => {
+    const o = owners(ringCache.points, h.key, 2);
+    return `<tr><td class="m"><b>${esc(h.key)}</b><div class="muted" style="font-size:12px">${esc(o.join(" · "))}</div></td><td class="r">${big(h.rate)}</td><td class="r">${big(h.forecast)}</td><td><span class="chip ${h.predicted ? "" : "o"}">${h.predicted ? "predicted" : "hot"}</span></td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="muted">${intel.mode === "off" ? "intelligence disabled" : "no hot keys right now: a key needs ≥ threshold ops/s cluster-wide"}</td></tr>`;
+  $("intel").innerHTML = `<table class="params">
+    <tr><td>mode · sample rate</td><td>${esc(intel.mode || "off")} · ${pct(intel.sample_rate || 0)}</td></tr>
+    <tr><td>events analysed · dropped</td><td>${big(intel.events)} · ${big(intel.dropped)}</td></tr>
+    <tr><td>Markov states · prefetches</td><td>${big(intel.markov_states)} · ${big(intel.prefetches)}</td></tr>
+    <tr><td>refresh-ahead · cold TTLs</td><td>${big(intel.refreshes)} · ${big(intel.cold_ttls)}</td></tr></table>`;
 
+  // 05 autoscaling
   const a = intel.autoscale || {};
-  document.getElementById("scale").innerHTML = a.enabled ? [
-    ["recommendation", a.recommendation], ["active / standby nodes", `${a.active_nodes} / ${a.standby_nodes}`],
-    ["cluster ops/s", fmt(a.cluster_ops)], ["forecast ops/s", fmt(a.forecast_ops)],
-    ["capacity utilisation (ops/s vs target)", pct(a.utilisation || 0)], ["memory utilisation", pct(a.mem_utilisation || 0)],
-    ["active cost", "$" + (a.cost_per_hour || 0).toFixed(2) + "/h"], ["last action", a.last_action || "–"],
-  ].map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join("") : `<span class="muted">autoscaling not evaluated on this node</span><span></span>`;
+  if (a.enabled) {
+    const u = a.utilisation || 0, uw = Math.min(100, u / 1.5 * 100);
+    $("scale").innerHTML = `
+      <div style="display:flex; align-items:baseline; justify-content:space-between; gap:10px">
+        <span class="rec ${a.recommendation && a.recommendation !== "steady" ? "act" : ""}">${esc(a.recommendation || "–")}</span>
+        <span class="disp" style="font-weight:700; font-size:30px">$${(a.cost_per_hour || 0).toFixed(2)}<span style="font-size:16px; color:var(--soft)"> /h</span></span></div>
+      <div class="cap">capacity utilisation · ${pct(u)}</div>
+      <div class="bar-track"><div class="bar" style="width:${uw}%; background:${u >= 0.8 ? "var(--org)" : "var(--bone)"}"></div><div class="ideal" style="left:${100 / 1.5}%"></div></div>
+      <p class="fig" style="margin:0">Orange line = 100% of target capacity.</p>
+      <table class="params">
+        <tr><td>active · standby nodes</td><td>${a.active_nodes} · ${a.standby_nodes}</td></tr>
+        <tr><td>load now</td><td>${big(a.cluster_ops)} ops/s</td></tr>
+        <tr><td>Holt forecast</td><td>${big(a.forecast_ops)} ops/s</td></tr>
+        <tr><td>memory utilisation</td><td>${pct(a.mem_utilisation || 0)}</td></tr>
+        <tr><td>last action</td><td>${esc(a.last_action || "–")}</td></tr>
+      </table>`;
+  } else {
+    $("scale").innerHTML = `<p class="muted" style="margin:0">Autoscaling runs on the leader. Open the leader's dashboard to see it.</p>`;
+  }
 
-  document.getElementById("decisions").innerHTML = (intel.decisions || []).slice().reverse().slice(0, 60).map(d =>
-    `<tr><td class="muted">${t(d.time)}</td><td class="kind ${esc(d.kind)}">${esc(d.kind)}${d.executed ? "" : " <span class='muted'>(advice)</span>"}</td><td>${esc(d.subject)}</td><td class="muted">${esc(d.detail)}</td></tr>`).join("")
-    || `<tr><td colspan="4" class="muted">none yet</td></tr>`;
-  document.getElementById("events").innerHTML = (cl.events || []).slice().reverse().map(e =>
-    `<tr><td class="muted">${t(e.time)}</td><td>${esc(e.node)}</td><td>${esc(e.change)}</td></tr>`).join("");
+  // 06 decisions
+  $("decisions").innerHTML = (intel.decisions || []).slice().reverse().slice(0, 60).map(d =>
+    `<tr><td class="m muted">${t(d.time)}</td><td><span class="kind ${esc(d.kind)}">${esc(d.kind)}</span>${d.executed ? "" : ' <span class="muted">(advice)</span>'}</td>
+      <td><b class="m">${esc(d.subject)}</b><div class="muted" style="font-size:12.5px">${esc(d.detail)}</div></td></tr>`).join("")
+    || `<tr><td colspan="3" class="muted">none yet</td></tr>`;
+
+  // 07 membership
+  $("events").innerHTML = (cl.events || []).slice().reverse().map(e => {
+    const bad = /dead|suspect|left|standby/.test(e.change);
+    return `<div class="tl-step ${bad ? "o" : ""}"><span class="tm">${t(e.time)}</span><b class="m">${esc(e.node)}</b> ${esc(e.change)}</div>`;
+  }).join("") || `<span class="muted">no events</span>`;
 }
 tick(); setInterval(tick, 1000);
 </script>
