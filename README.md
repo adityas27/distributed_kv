@@ -10,6 +10,7 @@ autoscales the cluster — without slowing down the request path.
 It speaks the Redis protocol (RESP), so `redis-cli` and any Redis client
 library work out of the box for the supported commands.
 
+
 ```
   PC A (node1)          PC B (node2)          PC C (node3)          PC D (node4, standby)
  ┌────────────┐        ┌────────────┐        ┌────────────┐        ┌────────────┐
